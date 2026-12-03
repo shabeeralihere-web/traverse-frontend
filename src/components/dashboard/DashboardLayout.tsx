@@ -14,6 +14,7 @@ import {
   Users,
   Menu,
   X,
+  MessageCircle,
 } from "lucide-react";
 
 import { useAppSelector } from "@/redux/hooks";
@@ -55,6 +56,11 @@ const operatorLinks = [
     href: "/operator/bookings",
     icon: CalendarCheck,
   },
+  {
+    label: "Chat",
+    href: "/chat",
+    icon: MessageCircle,
+  },
 ];
 
 function DashboardLayoutContent({
@@ -84,7 +90,6 @@ function DashboardLayoutContent({
     !!user &&
     user.role === role;
 
-  // Authentication and role protection
   useEffect(() => {
     if (!initialized) return;
 
@@ -104,12 +109,10 @@ function DashboardLayoutContent({
     }
   }, [initialized, isAuthenticated, user, role, router]);
 
-  // Close mobile sidebar after navigation
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
 
-  // Close mobile drawer with Escape and prevent background scrolling
   useEffect(() => {
     if (!sidebarOpen) return;
 
@@ -183,7 +186,6 @@ function DashboardLayoutContent({
   return (
     <div className="flex min-h-[calc(100vh-72px)] flex-col bg-[#f8faf9]">
       <div className="flex flex-1 items-stretch">
-        {/* Desktop Sidebar */}
         {hasAccess && (
           <aside
             className="
@@ -197,9 +199,7 @@ function DashboardLayoutContent({
           </aside>
         )}
 
-        {/* Main Content */}
         <div className="min-w-0 flex-1">
-          {/* Mobile Menu Header */}
           {hasAccess && (
             <header className="sticky top-[72px] z-30 flex items-center border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
               <button
@@ -235,7 +235,6 @@ function DashboardLayoutContent({
         </div>
       </div>
 
-      {/* Mobile Overlay */}
       {sidebarOpen && hasAccess && (
         <button
           type="button"
@@ -245,7 +244,6 @@ function DashboardLayoutContent({
         />
       )}
 
-      {/* Mobile Sidebar Drawer */}
       <aside
         aria-label="Dashboard navigation"
         aria-hidden={!sidebarOpen}

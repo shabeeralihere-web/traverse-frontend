@@ -1,10 +1,9 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
 import api from "@/lib/axios";
 import type { ApiResponse } from "@/types/api.type";
-import type { Tour, TourStatus } from "@/types/tour.type";
+import type { NearbyTour, Tour, TourStatus } from "@/types/tour.type";
 
 // Public tour search parameters.
 export interface TourQueryParams {
@@ -18,6 +17,14 @@ export interface TourQueryParams {
   maxDuration?: string | number;
   date?: string;
   sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+// Nearby tour search parameters.
+export interface NearbySearchParams {
+  latitude: number;
+  longitude: number;
   page?: number;
   limit?: number;
 }
@@ -41,11 +48,17 @@ interface PublishedToursResponse {
   data: Tour[];
 }
 
+// Nearby tours API response.
+interface NearbyToursResponse {
+  success: boolean;
+  count: number;
+  totalCount: number;
+  pagination: TourPagination;
+  data: NearbyTour[];
+}
+
 // API error message helper.
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   const axiosError = error as AxiosError<ApiResponse<unknown>>;
 
   return axiosError.response?.data?.message || fallback;
@@ -66,13 +79,17 @@ interface UpdateTourStatusData {
 // Tour Redux state.
 interface TourState {
   publicTours: Tour[];
+  nearbyTours: NearbyTour[];
   myTours: Tour[];
   selectedTour: Tour | null;
 
   pagination: TourPagination | null;
+  nearbyPagination: TourPagination | null;
+  nearbyRequestId: string | null;
   totalCount: number;
 
   isLoadingTours: boolean;
+  isLoadingNearbyTours: boolean;
   isLoadingMyTours: boolean;
   isLoadingTour: boolean;
   isSavingTour: boolean;
@@ -80,18 +97,24 @@ interface TourState {
   isDeletingTour: boolean;
 
   error: string | null;
+  nearbyError: string | null;
+  publishedRequestId: string | null;
 }
 
 // Initial state.
 const initialState: TourState = {
   publicTours: [],
+  nearbyTours: [],
   myTours: [],
   selectedTour: null,
 
   pagination: null,
+  nearbyPagination: null,
+  nearbyRequestId: null,
   totalCount: 0,
 
   isLoadingTours: false,
+  isLoadingNearbyTours: false,
   isLoadingMyTours: false,
   isLoadingTour: false,
   isSavingTour: false,
@@ -99,6 +122,8 @@ const initialState: TourState = {
   isDeletingTour: false,
 
   error: null,
+  nearbyError: null,
+  publishedRequestId: null,
 };
 
 // GET: Published tours with server-side search, filters and pagination.
@@ -110,21 +135,39 @@ export const getPublishedTours = createAsyncThunk<
   "tours/getPublishedTours",
   async (params = {}, { rejectWithValue, signal }) => {
     try {
-      const response = await api.get<PublishedToursResponse>(
-        "/api/tours",
-        {
-          params,
-          signal,
-        }
-      );
+      const response = await api.get<PublishedToursResponse>("/api/tours", {
+        params,
+        signal,
+      });
+
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Unable to load tours."));
+    }
+  },
+);
+
+// GET: Published tours near the selected location.
+export const getNearbyPublishedTours = createAsyncThunk<
+  NearbyToursResponse,
+  NearbySearchParams,
+  { rejectValue: string }
+>(
+  "tours/getNearbyPublishedTours",
+  async (params, { rejectWithValue, signal }) => {
+    try {
+      const response = await api.get<NearbyToursResponse>("/api/tours/nearby", {
+        params,
+        signal,
+      });
 
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load tours.")
+        getErrorMessage(error, "Unable to load nearby tours."),
       );
     }
-  }
+  },
 );
 
 // GET: Single published tour.
@@ -132,157 +175,121 @@ export const getPublishedTourById = createAsyncThunk<
   Tour,
   string,
   { rejectValue: string }
->(
-  "tours/getPublishedTourById",
-  async (tourId, { rejectWithValue }) => {
-    try {
-      const response = await api.get<ApiResponse<Tour>>(
-        `/api/tours/${tourId}`
-      );
+>("tours/getPublishedTourById", async (tourId, { rejectWithValue }) => {
+  try {
+    const response = await api.get<ApiResponse<Tour>>(`/api/tours/${tourId}`);
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load tour details.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load tour details."),
+    );
   }
-);
+});
 
 // GET: All tours manageable by the current operator/admin.
 export const getMyTours = createAsyncThunk<
   Tour[],
   void,
   { rejectValue: string }
->(
-  "tours/getMyTours",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<ApiResponse<Tour[]>>(
-        "/api/tours/my-tours"
-      );
+>("tours/getMyTours", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<ApiResponse<Tour[]>>("/api/tours/my-tours");
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load your tours.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load your tours."),
+    );
   }
-);
+});
 
 // GET: Single manageable tour.
 export const getManagedTourById = createAsyncThunk<
   Tour,
   string,
   { rejectValue: string }
->(
-  "tours/getManagedTourById",
-  async (tourId, { rejectWithValue }) => {
-    try {
-      const response = await api.get<ApiResponse<Tour>>(
-        `/api/tours/manage/${tourId}`
-      );
+>("tours/getManagedTourById", async (tourId, { rejectWithValue }) => {
+  try {
+    const response = await api.get<ApiResponse<Tour>>(
+      `/api/tours/manage/${tourId}`,
+    );
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load tour details.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load tour details."),
+    );
   }
-);
+});
 
 // POST: Create a tour with photos.
 export const createTour = createAsyncThunk<
   Tour,
   FormData,
   { rejectValue: string }
->(
-  "tours/createTour",
-  async (formData, { rejectWithValue }) => {
-    try {
-      const response = await api.post<ApiResponse<Tour>>(
-        "/api/tours",
-        formData
-      );
+>("tours/createTour", async (formData, { rejectWithValue }) => {
+  try {
+    const response = await api.post<ApiResponse<Tour>>("/api/tours", formData);
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to create tour.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Unable to create tour."));
   }
-);
+});
 
 // PATCH: Update tour details and photos.
 export const updateTour = createAsyncThunk<
   Tour,
   UpdateTourData,
   { rejectValue: string }
->(
-  "tours/updateTour",
-  async ({ tourId, formData }, { rejectWithValue }) => {
-    try {
-      const response = await api.patch<ApiResponse<Tour>>(
-        `/api/tours/${tourId}`,
-        formData
-      );
+>("tours/updateTour", async ({ tourId, formData }, { rejectWithValue }) => {
+  try {
+    const response = await api.patch<ApiResponse<Tour>>(
+      `/api/tours/${tourId}`,
+      formData,
+    );
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to update tour.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Unable to update tour."));
   }
-);
+});
 
 // PATCH: Update tour status.
 export const updateTourStatus = createAsyncThunk<
   Tour,
   UpdateTourStatusData,
   { rejectValue: string }
->(
-  "tours/updateTourStatus",
-  async ({ tourId, status }, { rejectWithValue }) => {
-    try {
-      const response = await api.patch<ApiResponse<Tour>>(
-        `/api/tours/${tourId}/status`,
-        { status }
-      );
+>("tours/updateTourStatus", async ({ tourId, status }, { rejectWithValue }) => {
+  try {
+    const response = await api.patch<ApiResponse<Tour>>(
+      `/api/tours/${tourId}/status`,
+      { status },
+    );
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to update tour status.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to update tour status."),
+    );
   }
-);
+});
 
 // DELETE: Delete a tour.
 export const deleteTour = createAsyncThunk<
   string,
   string,
   { rejectValue: string }
->(
-  "tours/deleteTour",
-  async (tourId, { rejectWithValue }) => {
-    try {
-      await api.delete<ApiResponse<null>>(
-        `/api/tours/${tourId}`
-      );
+>("tours/deleteTour", async (tourId, { rejectWithValue }) => {
+  try {
+    await api.delete<ApiResponse<null>>(`/api/tours/${tourId}`);
 
-      return tourId;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to delete tour.")
-      );
-    }
+    return tourId;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Unable to delete tour."));
   }
-);
+});
 
 // Tour slice.
 const tourSlice = createSlice({
@@ -297,28 +304,92 @@ const tourSlice = createSlice({
     clearSelectedTour: (state) => {
       state.selectedTour = null;
     },
+
+    clearNearbyTours: (state) => {
+      state.nearbyTours = [];
+      state.nearbyPagination = null;
+      state.nearbyError = null;
+      state.isLoadingNearbyTours = false;
+      state.nearbyRequestId = null;
+    },
   },
 
   extraReducers: (builder) => {
     builder
 
       // Published tours.
-      .addCase(getPublishedTours.pending, (state) => {
+      .addCase(getPublishedTours.pending, (state, action) => {
         state.isLoadingTours = true;
         state.error = null;
+        state.publishedRequestId = action.meta.requestId;
       })
       .addCase(getPublishedTours.fulfilled, (state, action) => {
+        if (state.publishedRequestId !== action.meta.requestId) {
+          return;
+        }
+
         state.isLoadingTours = false;
+        state.publishedRequestId = null;
         state.publicTours = action.payload.data;
         state.totalCount = action.payload.totalCount;
         state.pagination = action.payload.pagination;
       })
       .addCase(getPublishedTours.rejected, (state, action) => {
+        if (state.publishedRequestId !== action.meta.requestId) {
+          return;
+        }
+
         state.isLoadingTours = false;
+        state.publishedRequestId = null;
 
         if (action.meta.aborted) return;
 
         state.error = action.payload || "Unable to load tours.";
+      })
+      // Nearby published tours.
+      .addCase(getNearbyPublishedTours.pending, (state, action) => {
+        state.isLoadingNearbyTours = true;
+        state.nearbyError = null;
+        state.nearbyRequestId = action.meta.requestId;
+      })
+      .addCase(getNearbyPublishedTours.fulfilled, (state, action) => {
+        if (state.nearbyRequestId !== action.meta.requestId) {
+          return;
+        }
+
+        state.isLoadingNearbyTours = false;
+        state.nearbyRequestId = null;
+
+        const requestedPage = action.meta.arg.page ?? 1;
+
+        if (requestedPage === 1) {
+          state.nearbyTours = action.payload.data;
+        } else {
+          // Append the next page without adding duplicate tours.
+          const existingIds = new Set(
+            state.nearbyTours.map((tour) => tour._id),
+          );
+
+          const newTours = action.payload.data.filter(
+            (tour) => !existingIds.has(tour._id),
+          );
+
+          state.nearbyTours.push(...newTours);
+        }
+
+        state.nearbyPagination = action.payload.pagination;
+      })
+      .addCase(getNearbyPublishedTours.rejected, (state, action) => {
+        if (state.nearbyRequestId !== action.meta.requestId) {
+          return;
+        }
+
+        state.isLoadingNearbyTours = false;
+        state.nearbyRequestId = null;
+
+        if (action.meta.aborted) return;
+
+        state.nearbyError = action.payload || "Unable to load nearby tours.";
       })
 
       // Single published tour.
@@ -333,8 +404,7 @@ const tourSlice = createSlice({
       })
       .addCase(getPublishedTourById.rejected, (state, action) => {
         state.isLoadingTour = false;
-        state.error =
-          action.payload || "Unable to load tour details.";
+        state.error = action.payload || "Unable to load tour details.";
       })
 
       // Manageable tours.
@@ -348,8 +418,7 @@ const tourSlice = createSlice({
       })
       .addCase(getMyTours.rejected, (state, action) => {
         state.isLoadingMyTours = false;
-        state.error =
-          action.payload || "Unable to load your tours.";
+        state.error = action.payload || "Unable to load your tours.";
       })
 
       // Single manageable tour.
@@ -364,8 +433,7 @@ const tourSlice = createSlice({
       })
       .addCase(getManagedTourById.rejected, (state, action) => {
         state.isLoadingTour = false;
-        state.error =
-          action.payload || "Unable to load tour details.";
+        state.error = action.payload || "Unable to load tour details.";
       })
 
       // Create tour.
@@ -379,8 +447,7 @@ const tourSlice = createSlice({
       })
       .addCase(createTour.rejected, (state, action) => {
         state.isSavingTour = false;
-        state.error =
-          action.payload || "Unable to create tour.";
+        state.error = action.payload || "Unable to create tour.";
       })
 
       // Update tour.
@@ -393,7 +460,7 @@ const tourSlice = createSlice({
         state.selectedTour = action.payload;
 
         const index = state.myTours.findIndex(
-          (tour) => tour._id === action.payload._id
+          (tour) => tour._id === action.payload._id,
         );
 
         if (index !== -1) {
@@ -401,7 +468,7 @@ const tourSlice = createSlice({
         }
 
         const publicIndex = state.publicTours.findIndex(
-          (tour) => tour._id === action.payload._id
+          (tour) => tour._id === action.payload._id,
         );
 
         if (publicIndex !== -1) {
@@ -414,8 +481,7 @@ const tourSlice = createSlice({
       })
       .addCase(updateTour.rejected, (state, action) => {
         state.isSavingTour = false;
-        state.error =
-          action.payload || "Unable to update tour.";
+        state.error = action.payload || "Unable to update tour.";
       })
 
       // Update tour status.
@@ -428,7 +494,7 @@ const tourSlice = createSlice({
         state.selectedTour = action.payload;
 
         const index = state.myTours.findIndex(
-          (tour) => tour._id === action.payload._id
+          (tour) => tour._id === action.payload._id,
         );
 
         if (index !== -1) {
@@ -436,7 +502,7 @@ const tourSlice = createSlice({
         }
 
         const publicIndex = state.publicTours.findIndex(
-          (tour) => tour._id === action.payload._id
+          (tour) => tour._id === action.payload._id,
         );
 
         if (action.payload.status === "published") {
@@ -451,8 +517,7 @@ const tourSlice = createSlice({
       })
       .addCase(updateTourStatus.rejected, (state, action) => {
         state.isUpdatingStatus = false;
-        state.error =
-          action.payload || "Unable to update tour status.";
+        state.error = action.payload || "Unable to update tour status.";
       })
 
       // Delete tour.
@@ -464,11 +529,15 @@ const tourSlice = createSlice({
         state.isDeletingTour = false;
 
         state.myTours = state.myTours.filter(
-          (tour) => tour._id !== action.payload
+          (tour) => tour._id !== action.payload,
         );
 
         state.publicTours = state.publicTours.filter(
-          (tour) => tour._id !== action.payload
+          (tour) => tour._id !== action.payload,
+        );
+
+        state.nearbyTours = state.nearbyTours.filter(
+          (tour) => tour._id !== action.payload,
         );
 
         if (state.selectedTour?._id === action.payload) {
@@ -477,17 +546,14 @@ const tourSlice = createSlice({
       })
       .addCase(deleteTour.rejected, (state, action) => {
         state.isDeletingTour = false;
-        state.error =
-          action.payload || "Unable to delete tour.";
+        state.error = action.payload || "Unable to delete tour.";
       });
   },
 });
 
 // Export actions.
-export const {
-  clearTourError,
-  clearSelectedTour,
-} = tourSlice.actions;
+export const { clearTourError, clearSelectedTour, clearNearbyTours } =
+  tourSlice.actions;
 
 // Export reducer.
 export default tourSlice.reducer;

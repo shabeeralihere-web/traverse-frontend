@@ -1,12 +1,23 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { getPublishedTours } from "@/redux/slices/tourSlice";
+import {
+  getPublishedTours,
+  getNearbyPublishedTours,
+  clearNearbyTours,
+} from "@/redux/slices/tourSlice";
 import {
   getMySavedTours,
   saveTour,
@@ -27,8 +38,6 @@ const activities = [
   { value: "wildlife", label: "Wildlife" },
   { value: "other", label: "Other" },
 ];
-
-const currencies = ["INR", "USD", "EUR", "GBP", "AED"];
 
 interface Filters {
   search: string;
@@ -104,9 +113,13 @@ export default function ToursPage() {
 
   const {
     publicTours,
+    nearbyTours,
     isLoadingTours,
+    isLoadingNearbyTours,
     error,
+    nearbyError,
     pagination,
+    nearbyPagination,
     totalCount,
   } = useAppSelector((state) => state.tours);
 
@@ -131,10 +144,18 @@ export default function ToursPage() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Mobile-only state
   const [isMobile, setIsMobile] = useState(false);
   const [mobilePage, setMobilePage] = useState(1);
   const [mobileTours, setMobileTours] = useState<Tour[]>([]);
+
+  const [isNearbyMode, setIsNearbyMode] = useState(false);
+  const [nearbyPage, setNearbyPage] = useState(1);
+  const [userCoordinates, setUserCoordinates] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [locationError, setLocationError] = useState("");
 
   const requestedPageRef = useRef<number | null>(null);
   const wasLoadingRef = useRef(false);
@@ -147,14 +168,61 @@ export default function ToursPage() {
   const [pendingTourId, setPendingTourId] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
 
-  // Use the accumulated list on mobile.
-  // Desktop continues using the original Redux results.
-  const displayedTours = isMobile ? mobileTours : publicTours;
+  const closeFilters = () => {
+    setShowFilters(false);
+  };
+
+  // Prevent background scrolling while the filter drawer is open.
+  useEffect(() => {
+    if (!showFilters) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowFilters(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showFilters]);
+
+  const displayedTours = isNearbyMode
+    ? nearbyTours
+    : isMobile
+      ? mobileTours
+      : publicTours;
+
+  const activePagination = isNearbyMode
+    ? nearbyPagination
+    : pagination;
+
+  const activeTotalCount = isNearbyMode
+    ? nearbyPagination?.totalCount ?? 0
+    : totalCount;
+
+  const isLoadingResults = isNearbyMode
+    ? isLoadingNearbyTours
+    : isLoadingTours;
+
+  const activeError = isNearbyMode ? nearbyError : error;
+
+  const activePage = isNearbyMode
+    ? nearbyPage
+    : isMobile
+      ? mobilePage
+      : page;
 
   const isTourSaved = (tourId: string) =>
     savedTours.some((tour) => tour._id === tourId);
 
-  // Detect mobile screen size
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 639px)");
 
@@ -171,7 +239,6 @@ export default function ToursPage() {
     };
   }, []);
 
-  // Saved tours
   useEffect(() => {
     if (!initialized) return;
 
@@ -182,7 +249,6 @@ export default function ToursPage() {
     }
   }, [dispatch, initialized, isAuthenticated, user?.role]);
 
-  // Debounced search
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       setDebouncedSearch(filters.search.trim());
@@ -191,10 +257,9 @@ export default function ToursPage() {
     return () => window.clearTimeout(timeout);
   }, [filters.search]);
 
-  // Fetch tours
-  // Desktop uses the original page state.
-  // Mobile uses its own page state for Load More.
   useEffect(() => {
+    if (isNearbyMode) return;
+
     const requestPage = isMobile ? mobilePage : page;
 
     requestedPageRef.current = requestPage;
@@ -205,7 +270,7 @@ export default function ToursPage() {
         destination: filters.destination.trim() || undefined,
         activityType: filters.activityType || undefined,
         date: filters.date || undefined,
-        currency: filters.currency || undefined,
+        currency: "INR",
         minPrice: filters.minPrice || undefined,
         maxPrice: filters.maxPrice || undefined,
         minDuration: filters.minDuration || undefined,
@@ -221,6 +286,7 @@ export default function ToursPage() {
     };
   }, [
     dispatch,
+    isNearbyMode,
     isMobile,
     mobilePage,
     page,
@@ -228,7 +294,6 @@ export default function ToursPage() {
     filters.destination,
     filters.activityType,
     filters.date,
-    filters.currency,
     filters.minPrice,
     filters.maxPrice,
     filters.minDuration,
@@ -236,8 +301,12 @@ export default function ToursPage() {
     filters.sort,
   ]);
 
-  // Append mobile results after each successful request.
   useEffect(() => {
+    if (isNearbyMode) {
+      wasLoadingRef.current = false;
+      return;
+    }
+
     if (isLoadingTours) {
       wasLoadingRef.current = true;
       return;
@@ -259,12 +328,10 @@ export default function ToursPage() {
     }
 
     setMobileTours((previousTours) => {
-      // First page starts a fresh list.
       if (completedPage === 1) {
         return publicTours;
       }
 
-      // Later pages are appended without duplicates.
       const existingIds = new Set(
         previousTours.map((tour) => tour._id)
       );
@@ -277,16 +344,96 @@ export default function ToursPage() {
     });
 
     loadedMobilePageRef.current = completedPage;
-  }, [publicTours, isLoadingTours, error, isMobile]);
+  }, [publicTours, isLoadingTours, error, isMobile, isNearbyMode]);
 
-  // Reset accumulated mobile results when filters change.
   const resetMobileResults = () => {
     setMobilePage(1);
     setMobileTours([]);
     loadedMobilePageRef.current = null;
   };
 
+  const clearNearbySearch = () => {
+    setIsNearbyMode(false);
+    setUserCoordinates(null);
+    setNearbyPage(1);
+    setMobileTours([]);
+    setMobilePage(1);
+    setPage(1);
+    loadedMobilePageRef.current = null;
+    wasLoadingRef.current = false;
+    setLocationError("");
+    setIsGettingLocation(false);
+    dispatch(clearNearbyTours());
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError(
+        "Your browser does not support location access."
+      );
+      return;
+    }
+
+    setIsGettingLocation(true);
+    setLocationError("");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const coordinates = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+
+        setUserCoordinates(coordinates);
+        setIsNearbyMode(true);
+        setNearbyPage(1);
+        setMobileTours([]);
+        dispatch(clearNearbyTours());
+
+        dispatch(
+          getNearbyPublishedTours({
+            ...coordinates,
+            page: 1,
+            limit: PAGE_SIZE,
+          })
+        );
+
+        setIsGettingLocation(false);
+      },
+      (locationError) => {
+        setIsGettingLocation(false);
+
+        if (locationError.code === 1) {
+          setLocationError(
+            "Location permission was denied. Allow location access in your browser and try again."
+          );
+        } else if (locationError.code === 2) {
+          setLocationError(
+            "Your current location is unavailable. Please check your device location settings."
+          );
+        } else if (locationError.code === 3) {
+          setLocationError(
+            "Location request timed out. Please try again."
+          );
+        } else {
+          setLocationError(
+            "Unable to get your current location. Please try again."
+          );
+        }
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 300000,
+      }
+    );
+  };
+
   const updateFilter = (key: keyof Filters, value: string) => {
+    if (isNearbyMode) {
+      clearNearbySearch();
+    }
+
     setFilters((current) => ({
       ...current,
       [key]: value,
@@ -297,6 +444,10 @@ export default function ToursPage() {
   };
 
   const clearFilters = () => {
+    if (isNearbyMode) {
+      clearNearbySearch();
+    }
+
     setFilters(initialFilters);
     setDebouncedSearch("");
     setPage(1);
@@ -328,8 +479,18 @@ export default function ToursPage() {
 
   const showingTo = Math.min(page * PAGE_SIZE, totalCount);
 
-  // Retry current request
   const handleRetry = () => {
+    if (isNearbyMode && userCoordinates) {
+      dispatch(
+        getNearbyPublishedTours({
+          ...userCoordinates,
+          page: nearbyPage,
+          limit: PAGE_SIZE,
+        })
+      );
+      return;
+    }
+
     const requestPage = isMobile ? mobilePage : page;
 
     requestedPageRef.current = requestPage;
@@ -342,7 +503,7 @@ export default function ToursPage() {
         destination: filters.destination || undefined,
         activityType: filters.activityType || undefined,
         date: filters.date || undefined,
-        currency: filters.currency || undefined,
+        currency: "INR",
         minPrice: filters.minPrice || undefined,
         maxPrice: filters.maxPrice || undefined,
         minDuration: filters.minDuration || undefined,
@@ -352,9 +513,31 @@ export default function ToursPage() {
     );
   };
 
-  const handleLoadMore = () => {
-    if (isLoadingTours) return;
-    if (!pagination?.hasNextPage) return;
+  const handleLoadMore = async () => {
+    if (isNearbyMode) {
+      if (!userCoordinates || isLoadingNearbyTours) return;
+      if (!nearbyPagination?.hasNextPage) return;
+
+      const nextPage = nearbyPage + 1;
+
+      try {
+        await dispatch(
+          getNearbyPublishedTours({
+            ...userCoordinates,
+            page: nextPage,
+            limit: PAGE_SIZE,
+          })
+        ).unwrap();
+
+        setNearbyPage(nextPage);
+      } catch {
+        return;
+      }
+
+      return;
+    }
+
+    if (isLoadingTours || !pagination?.hasNextPage) return;
 
     setMobilePage((current) => current + 1);
   };
@@ -399,7 +582,6 @@ export default function ToursPage() {
 
   return (
     <main className="min-h-screen bg-white">
-      {/* Hero section */}
       <section className="border-b border-gray-100 bg-[#f8faf8]">
         <div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-10 sm:pt-12 lg:px-8">
           <div className="mb-7">
@@ -416,7 +598,6 @@ export default function ToursPage() {
             </p>
           </div>
 
-          {/* Original desktop search - unchanged */}
           <div className="hidden flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:flex sm:flex-row sm:items-center sm:rounded-full sm:py-2 sm:pl-6 sm:pr-2">
             <div className="min-w-0 flex-1">
               <label
@@ -433,24 +614,23 @@ export default function ToursPage() {
                 onChange={(event) =>
                   updateFilter("search", event.target.value)
                 }
-                placeholder="Try Munnar, kayaking, trekking..."
+                placeholder="Try gunnar, kayaking, trekking..."
                 className="w-full border-0 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:ring-0"
               />
             </div>
 
             <div className="hidden h-9 w-px bg-gray-200 sm:block" />
 
-            <div className="flex items-center justify-between gap-3 sm:justify-start">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
               <p className="text-xs text-gray-500">
-                {totalCount.toLocaleString("en-IN")} experiences
+                {(isNearbyMode ? activeTotalCount : totalCount).toLocaleString("en-IN")} experiences
               </p>
 
               <button
                 type="button"
-                onClick={() => setShowFilters((current) => !current)}
-                className="flex h-10 items-center gap-2 rounded-full bg-[#245b3b] px-5 text-sm font-semibold text-white transition hover:bg-[#19452d]"
-                aria-expanded={showFilters}
-                aria-controls="tour-filters"
+                onClick={handleUseCurrentLocation}
+                disabled={isGettingLocation}
+                className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#245b3b] px-4 text-sm font-semibold text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -460,16 +640,28 @@ export default function ToursPage() {
                   className="h-4 w-4"
                   aria-hidden="true"
                 >
-                  <path d="M4 6h16M7 12h10m-7 6h4" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                  <circle cx="12" cy="12" r="8" />
                 </svg>
-                {showFilters ? "Hide filters" : "Filters"}
+                {isGettingLocation ? "Locating..." : "Near me"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowFilters(true)}
+                className="flex h-10 items-center gap-2 rounded-full bg-[#245b3b] px-5 text-sm font-semibold text-white transition hover:bg-[#19452d]"
+                aria-expanded={showFilters}
+                aria-controls="tour-filter-drawer"
+              >
+                <SlidersHorizontal size={16} />
+                Filters
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Mobile sticky search */}
       <div className="sticky top-0 z-[999] border-b border-gray-100 bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur-md sm:hidden">
         <div className="flex h-11 items-center gap-2 rounded-full border border-gray-200 bg-[#f8faf8] px-3">
           <svg
@@ -498,206 +690,260 @@ export default function ToursPage() {
 
           <button
             type="button"
-            onClick={() => setShowFilters((current) => !current)}
+            onClick={handleUseCurrentLocation}
+            disabled={isGettingLocation}
+            aria-label="Find experiences near my current location"
+            title="Find experiences near me"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#245b3b] text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isGettingLocation ? (
+              <svg
+                className="h-4 w-4 animate-spin"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  className="opacity-25"
+                />
+                <path
+                  d="M21 12a9 9 0 0 0-9-9"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                <circle cx="12" cy="12" r="8" />
+              </svg>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowFilters(true)}
             aria-expanded={showFilters}
-            aria-controls="tour-filters"
+            aria-controls="tour-filter-drawer"
             className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#245b3b] px-3.5 text-xs font-semibold text-white transition hover:bg-[#19452d]"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="h-3.5 w-3.5"
-              aria-hidden="true"
-            >
-              <path d="M4 6h16M7 12h10m-7 6h4" />
-            </svg>
+            <SlidersHorizontal size={14} />
             Filters
           </button>
         </div>
       </div>
 
-      {/* Filters */}
-      <section
-        id="tour-filters"
-        className="border-b border-gray-100 bg-white"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {showFilters && (
-            <div className="grid grid-cols-1 gap-4 py-6 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <FilterLabel>Destination</FilterLabel>
-                <input
-                  type="text"
-                  value={filters.destination}
-                  onChange={(event) =>
-                    updateFilter("destination", event.target.value)
-                  }
-                  placeholder="City, state or country"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <FilterLabel>Activity type</FilterLabel>
-                <select
-                  value={filters.activityType}
-                  onChange={(event) =>
-                    updateFilter("activityType", event.target.value)
-                  }
-                  className={selectClass}
-                >
-                  <option value="">All activities</option>
-                  {activities.map((activity) => (
-                    <option key={activity.value} value={activity.value}>
-                      {activity.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <FilterLabel>Available date</FilterLabel>
-                <input
-                  type="date"
-                  min={new Date().toISOString().slice(0, 10)}
-                  value={filters.date}
-                  onChange={(event) =>
-                    updateFilter("date", event.target.value)
-                  }
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <FilterLabel>Sort experiences</FilterLabel>
-                <select
-                  value={filters.sort}
-                  onChange={(event) =>
-                    updateFilter("sort", event.target.value)
-                  }
-                  className={selectClass}
-                >
-                  <option value="newest">Recently added</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="duration-short">Shortest duration</option>
-                  <option value="duration-long">Longest duration</option>
-                  <option value="price-low">Price: low to high</option>
-                  <option value="price-high">Price: high to low</option>
-                </select>
-              </div>
-
-              <div>
-                <FilterLabel>Currency</FilterLabel>
-                <select
-                  value={filters.currency}
-                  onChange={(event) =>
-                    updateFilter("currency", event.target.value)
-                  }
-                  className={selectClass}
-                >
-                  {currencies.map((currency) => (
-                    <option key={currency} value={currency}>
-                      {currency}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <FilterLabel>Minimum price</FilterLabel>
-                <input
-                  type="number"
-                  min="0"
-                  value={filters.minPrice}
-                  onChange={(event) =>
-                    updateFilter("minPrice", event.target.value)
-                  }
-                  placeholder="No minimum"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <FilterLabel>Maximum price</FilterLabel>
-                <input
-                  type="number"
-                  min="0"
-                  value={filters.maxPrice}
-                  onChange={(event) =>
-                    updateFilter("maxPrice", event.target.value)
-                  }
-                  placeholder="No maximum"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      {/* Right-side filter drawer */}
+      {showFilters && (
+        <div
+          className="fixed inset-0 z-[1000] bg-black/40 backdrop-blur-[2px]"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeFilters();
+            }
+          }}
+        >
+          <aside
+            id="tour-filter-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tour-filter-title"
+            className="absolute right-0 top-0 flex h-full w-full max-w-[480px] flex-col bg-white shadow-2xl"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {/* Drawer header */}
+            <div className="sticky top-0 z-10 border-b border-gray-100 bg-white px-5 py-4 sm:px-6">
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <FilterLabel>Min hours</FilterLabel>
+                  <h2
+                    id="tour-filter-title"
+                    className="text-xl font-semibold text-[#203b2a]"
+                  >
+                    Filters
+                  </h2>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    {isLoadingResults
+                      ? "Updating experiences..."
+                      : `${activeTotalCount.toLocaleString("en-IN")} experiences found`}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeFilters}
+                  aria-label="Close filters"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#203b2a]"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            {/* Drawer filter fields */}
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              <div className="space-y-6">
+                <div>
+                  <FilterLabel>Destination</FilterLabel>
                   <input
-                    type="number"
-                    min="0.5"
-                    max="720"
-                    step="0.5"
-                    value={filters.minDuration}
+                    type="text"
+                    value={filters.destination}
                     onChange={(event) =>
-                      updateFilter("minDuration", event.target.value)
+                      updateFilter("destination", event.target.value)
                     }
-                    placeholder="Min"
+                    placeholder="City, state or country"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <FilterLabel>Max hours</FilterLabel>
-                  <input
-                    type="number"
-                    min="0.5"
-                    max="720"
-                    step="0.5"
-                    value={filters.maxDuration}
+                  <FilterLabel>Activity type</FilterLabel>
+                  <select
+                    value={filters.activityType}
                     onChange={(event) =>
-                      updateFilter("maxDuration", event.target.value)
+                      updateFilter("activityType", event.target.value)
                     }
-                    placeholder="Max"
+                    className={selectClass}
+                  >
+                    <option value="">All activities</option>
+                    {activities.map((activity) => (
+                      <option key={activity.value} value={activity.value}>
+                        {activity.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <FilterLabel>Available date</FilterLabel>
+                  <input
+                    type="date"
+                    min={new Date().toISOString().slice(0, 10)}
+                    value={filters.date}
+                    onChange={(event) =>
+                      updateFilter("date", event.target.value)
+                    }
                     className={inputClass}
                   />
                 </div>
-              </div>
 
-              <div className="flex items-end sm:col-span-2 lg:col-span-4">
+                <div>
+                  <FilterLabel>Sort experiences</FilterLabel>
+                  <select
+                    value={filters.sort}
+                    onChange={(event) =>
+                      updateFilter("sort", event.target.value)
+                    }
+                    className={selectClass}
+                  >
+                    <option value="newest">Recently added</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="duration-short">Shortest duration</option>
+                    <option value="duration-long">Longest duration</option>
+                    <option value="price-low">Price: low to high</option>
+                    <option value="price-high">Price: high to low</option>
+                  </select>
+                </div>
+
+                <div>
+                  <FilterLabel>Price range (₹)</FilterLabel>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="number"
+                      min="0"
+                      value={filters.minPrice}
+                      onChange={(event) =>
+                        updateFilter("minPrice", event.target.value)
+                      }
+                      placeholder="Minimum ₹"
+                      className={inputClass}
+                    />
+
+                    <input
+                      type="number"
+                      min="0"
+                      value={filters.maxPrice}
+                      onChange={(event) =>
+                        updateFilter("maxPrice", event.target.value)
+                      }
+                      placeholder="Maximum ₹"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <FilterLabel>Duration (hours)</FilterLabel>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="number"
+                      min="0.5"
+                      max="720"
+                      step="0.5"
+                      value={filters.minDuration}
+                      onChange={(event) =>
+                        updateFilter("minDuration", event.target.value)
+                      }
+                      placeholder="Minimum"
+                      className={inputClass}
+                    />
+
+                    <input
+                      type="number"
+                      min="0.5"
+                      max="720"
+                      step="0.5"
+                      value={filters.maxDuration}
+                      onChange={(event) =>
+                        updateFilter("maxDuration", event.target.value)
+                      }
+                      placeholder="Maximum"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer footer */}
+            <div className="sticky bottom-0 border-t border-gray-100 bg-white px-5 py-4 sm:px-6">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={clearFilters}
                   disabled={!hasActiveFilters}
-                  className="text-sm font-semibold text-[#245b3b] underline underline-offset-4 transition hover:text-[#173f29] disabled:cursor-not-allowed disabled:text-gray-300"
+                  className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Clear all filters
+                  Clear all
+                </button>
+
+                <button
+                  type="button"
+                  onClick={closeFilters}
+                  className="flex-1 rounded-lg bg-[#245b3b] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#203b2a]"
+                >
+                  Show {activeTotalCount.toLocaleString("en-IN")} experiences
                 </button>
               </div>
             </div>
-          )}
-
-          {!showFilters && hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-2 py-3">
-              <span className="text-xs font-medium text-gray-500">
-                Filters applied
-              </span>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="text-xs font-semibold text-[#245b3b] underline underline-offset-2"
-              >
-                Clear all
-              </button>
-            </div>
-          )}
+          </aside>
         </div>
-      </section>
+      )}
 
-      {/* Tours */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -705,17 +951,49 @@ export default function ToursPage() {
               Explore experiences
             </h2>
 
-            {!isLoadingTours && !error && (
+            {!isLoadingResults && !activeError && (
               <p className="mt-1 text-sm text-gray-500">
-                {totalCount === 0
+                {activeTotalCount === 0
                   ? "No experiences available"
-                  : isMobile
-                    ? `Showing ${mobileTours.length} of ${totalCount.toLocaleString("en-IN")} experiences`
-                    : `Showing ${showingFrom}–${showingTo} of ${totalCount.toLocaleString("en-IN")} experiences`}
+                  : isNearbyMode
+                    ? `Showing ${displayedTours.length} of ${activeTotalCount.toLocaleString("en-IN")} nearby experiences`
+                    : isMobile
+                      ? `Showing ${mobileTours.length} of ${totalCount.toLocaleString("en-IN")} experiences`
+                      : `Showing ${showingFrom}–${showingTo} of ${totalCount.toLocaleString("en-IN")} experiences`}
               </p>
             )}
           </div>
         </div>
+
+        {locationError && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          >
+            {locationError}
+          </p>
+        )}
+
+        {isNearbyMode && (
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#dce9df] bg-[#f5f9f6] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[#203b2a]">
+                Experiences near your current location
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Results are ordered from nearest to farthest.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={clearNearbySearch}
+              className="self-start text-sm font-semibold text-[#245b3b] underline underline-offset-4 hover:text-[#173f29] sm:self-auto"
+            >
+              Clear location
+            </button>
+          </div>
+        )}
 
         {saveMessage && (
           <p
@@ -732,8 +1010,7 @@ export default function ToursPage() {
           </p>
         )}
 
-        {/* Loading skeleton */}
-        {isLoadingTours && (!isMobile || mobileTours.length === 0) && (
+        {isLoadingResults && displayedTours.length === 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="animate-pulse">
@@ -746,16 +1023,17 @@ export default function ToursPage() {
           </div>
         )}
 
-        {/* API error */}
-        {!isLoadingTours &&
-          error &&
-          (!isMobile || mobileTours.length === 0) && (
+        {!isLoadingResults &&
+          activeError &&
+          displayedTours.length === 0 && (
             <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
               <h3 className="font-semibold text-red-800">
                 Unable to load experiences
               </h3>
 
-              <p className="mt-2 text-sm text-red-700">{error}</p>
+              <p className="mt-2 text-sm text-red-700">
+                {activeError}
+              </p>
 
               <button
                 type="button"
@@ -767,9 +1045,8 @@ export default function ToursPage() {
             </div>
           )}
 
-        {/* No results */}
-        {!isLoadingTours &&
-          !error &&
+        {!isLoadingResults &&
+          !activeError &&
           displayedTours.length === 0 && (
             <div className="rounded-2xl border border-gray-100 bg-[#f9faf9] px-5 py-16 text-center sm:py-20">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf2ec] text-[#245b3b]">
@@ -791,21 +1068,22 @@ export default function ToursPage() {
               </h3>
 
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-                Try another destination or change your filters to discover more experiences.
+                {isNearbyMode
+                  ? "No experiences with a saved location were found. Try normal search to explore more experiences."
+                  : "Try another destination or change your filters to discover more experiences."}
               </p>
 
               <button
                 type="button"
-                onClick={clearFilters}
+                onClick={isNearbyMode ? clearNearbySearch : clearFilters}
                 className="mt-5 rounded-full bg-[#245b3b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#19452d]"
               >
-                Clear filters
+                {isNearbyMode ? "Back to all experiences" : "Clear filters"}
               </button>
             </div>
           )}
 
-        {/* Tour cards */}
-        {!error && displayedTours.length > 0 && (
+        {!activeError && displayedTours.length > 0 && (
           <>
             <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-3 xl:grid-cols-4">
               {displayedTours.map((tour) => {
@@ -921,6 +1199,14 @@ export default function ToursPage() {
                           : ""}
                       </p>
 
+                     {isNearbyMode &&
+  "distanceKm" in tour &&
+  typeof tour.distanceKm === "number" && (
+    <p className="mt-1 text-[10px] font-semibold text-[#477b5b] sm:text-xs">
+      {tour.distanceKm.toFixed(2)} km away
+    </p>
+  )}
+
                       <p className="mt-2 hidden line-clamp-2 text-sm leading-5 text-gray-500 sm:block">
                         {tour.description}
                       </p>
@@ -940,160 +1226,161 @@ export default function ToursPage() {
               })}
             </div>
 
-            {/* Mobile Load More */}
-            {isMobile && pagination?.hasNextPage && (
-              <div className="mt-8 flex flex-col items-center border-t border-gray-100 pt-6 sm:hidden">
-                <p className="mb-3 text-xs text-gray-500">
-                  Showing {mobileTours.length} of{" "}
-                  {totalCount.toLocaleString("en-IN")} experiences
-                </p>
-
-                <button
-                  type="button"
-                  disabled={isLoadingTours}
-                  onClick={handleLoadMore}
-                  className="flex h-11 min-w-40 items-center justify-center gap-2 rounded-full border border-[#245b3b] px-6 text-sm font-semibold text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isLoadingTours ? (
-                    <>
-                      <svg
-                        className="h-4 w-4 animate-spin"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          cx="12"
-                          cy="12"
-                          r="9"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          className="opacity-25"
-                        />
-                        <path
-                          d="M21 12a9 9 0 0 0-9-9"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      Loading...
-                    </>
-                  ) : (
-                    <>
-                      Load More
-                      <ChevronRight size={16} />
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-
-            {/* Desktop numbered pagination - unchanged */}
-            {pagination && pagination.totalPages > 1 && (
-              <nav
-                aria-label="Tour results pages"
-                className="mt-12 hidden flex-col items-center justify-between gap-4 border-t border-gray-100 pt-6 sm:flex sm:flex-row"
-              >
-                <p className="text-sm text-gray-500">
-                  Page{" "}
-                  <span className="font-semibold text-gray-800">
-                    {pagination.currentPage}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-gray-800">
-                    {pagination.totalPages}
-                  </span>
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={!pagination.hasPreviousPage || isLoadingTours}
-                    onClick={() =>
-                      setPage((current) => Math.max(1, current - 1))
-                    }
-                    aria-label="Previous page"
-                    className="inline-flex h-10 items-center justify-center gap-2 px-2 text-gray-600 transition hover:text-[#245b3b] disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    <ChevronLeft size={22} strokeWidth={2.8} />
-                    <span className="hidden sm:inline">Previous</span>
-                  </button>
-
-                  {pageNumbers[0] > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setPage(1)}
-                        className="h-10 min-w-10 rounded-xl border border-gray-200 px-3 text-sm text-gray-700 hover:border-[#477b5b]"
-                      >
-                        1
-                      </button>
-
-                      {pageNumbers[0] > 2 && (
-                        <span className="px-1 text-gray-400">…</span>
-                      )}
-                    </>
-                  )}
-
-                  {pageNumbers.map((pageNumber) => (
-                    <button
-                      key={pageNumber}
-                      type="button"
-                      aria-current={
-                        pageNumber === pagination.currentPage
-                          ? "page"
-                          : undefined
-                      }
-                      onClick={() => setPage(pageNumber)}
-                      className={`h-10 min-w-10 rounded-xl px-3 text-sm font-semibold transition ${
-                        pageNumber === pagination.currentPage
-                          ? "bg-[#245b3b] text-white"
-                          : "border border-gray-200 text-gray-700 hover:border-[#477b5b] hover:text-[#245b3b]"
-                      }`}
-                    >
-                      {pageNumber}
-                    </button>
-                  ))}
-
-                  {pageNumbers[pageNumbers.length - 1] <
-                    pagination.totalPages && (
-                    <>
-                      {pageNumbers[pageNumbers.length - 1] <
-                        pagination.totalPages - 1 && (
-                        <span className="px-1 text-gray-400">…</span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setPage(pagination.totalPages)}
-                        className="h-10 min-w-10 rounded-xl border border-gray-200 px-3 text-sm text-gray-700 hover:border-[#477b5b]"
-                      >
-                        {pagination.totalPages}
-                      </button>
-                    </>
-                  )}
+            {activePagination?.hasNextPage &&
+              (isNearbyMode || isMobile) && (
+                <div className="mt-8 flex flex-col items-center border-t border-gray-100 pt-6">
+                  <p className="mb-3 text-xs text-gray-500">
+                    Showing {displayedTours.length} of{" "}
+                    {activeTotalCount.toLocaleString("en-IN")} experiences
+                  </p>
 
                   <button
                     type="button"
-                    disabled={!pagination.hasNextPage || isLoadingTours}
-                    onClick={() =>
-                      setPage((current) => current + 1)
-                    }
-                    aria-label="Next page"
-                    className="inline-flex h-10 items-center justify-center gap-2 px-2 text-gray-600 transition hover:text-[#245b3b] disabled:cursor-not-allowed disabled:opacity-30"
+                    disabled={isLoadingResults}
+                    onClick={handleLoadMore}
+                    className="flex h-11 min-w-40 items-center justify-center gap-2 rounded-full border border-[#245b3b] px-6 text-sm font-semibold text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <span className="hidden sm:inline">Next</span>
-                    <ChevronRight size={22} strokeWidth={2.8} />
+                    {isLoadingResults ? (
+                      <>
+                        <svg
+                          className="h-4 w-4 animate-spin"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            className="opacity-25"
+                          />
+                          <path
+                            d="M21 12a9 9 0 0 0-9-9"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        Loading...
+                      </>
+                    ) : (
+                      <>
+                        Load More
+                        <ChevronRight size={16} />
+                      </>
+                    )}
                   </button>
                 </div>
-              </nav>
-            )}
+              )}
+
+            {!isNearbyMode &&
+              !isMobile &&
+              pagination &&
+              pagination.totalPages > 1 && (
+                <nav
+                  aria-label="Tour results pages"
+                  className="mt-12 hidden flex-col items-center justify-between gap-4 border-t border-gray-100 pt-6 sm:flex sm:flex-row"
+                >
+                  <p className="text-sm text-gray-500">
+                    Page{" "}
+                    <span className="font-semibold text-gray-800">
+                      {pagination.currentPage}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-semibold text-gray-800">
+                      {pagination.totalPages}
+                    </span>
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!pagination.hasPreviousPage || isLoadingTours}
+                      onClick={() =>
+                        setPage((current) => Math.max(1, current - 1))
+                      }
+                      aria-label="Previous page"
+                      className="inline-flex h-10 items-center justify-center gap-2 px-2 text-gray-600 transition hover:text-[#245b3b] disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <ChevronLeft size={22} strokeWidth={2.8} />
+                      <span className="hidden sm:inline">Previous</span>
+                    </button>
+
+                    {pageNumbers[0] > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setPage(1)}
+                          className="h-10 min-w-10 rounded-xl border border-gray-200 px-3 text-sm text-gray-700 hover:border-[#477b5b]"
+                        >
+                          1
+                        </button>
+
+                        {pageNumbers[0] > 2 && (
+                          <span className="px-1 text-gray-400">…</span>
+                        )}
+                      </>
+                    )}
+
+                    {pageNumbers.map((pageNumber) => (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        aria-current={
+                          pageNumber === pagination.currentPage
+                            ? "page"
+                            : undefined
+                        }
+                        onClick={() => setPage(pageNumber)}
+                        className={`h-10 min-w-10 rounded-xl px-3 text-sm font-semibold transition ${
+                          pageNumber === pagination.currentPage
+                            ? "bg-[#245b3b] text-white"
+                            : "border border-gray-200 text-gray-700 hover:border-[#477b5b] hover:text-[#245b3b]"
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    ))}
+
+                    {pageNumbers[pageNumbers.length - 1] <
+                      pagination.totalPages && (
+                      <>
+                        {pageNumbers[pageNumbers.length - 1] <
+                          pagination.totalPages - 1 && (
+                          <span className="px-1 text-gray-400">…</span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setPage(pagination.totalPages)}
+                          className="h-10 min-w-10 rounded-xl border border-gray-200 px-3 text-sm text-gray-700 hover:border-[#477b5b]"
+                        >
+                          {pagination.totalPages}
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={!pagination.hasNextPage || isLoadingTours}
+                      onClick={() =>
+                        setPage((current) => current + 1)
+                      }
+                      aria-label="Next page"
+                      className="inline-flex h-10 items-center justify-center gap-2 px-2 text-gray-600 transition hover:text-[#245b3b] disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <span className="hidden sm:inline">Next</span>
+                      <ChevronRight size={22} strokeWidth={2.8} />
+                    </button>
+                  </div>
+                </nav>
+              )}
           </>
         )}
       </section>
 
-      {/* Save tour modal */}
       {saveModal && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4 py-6"

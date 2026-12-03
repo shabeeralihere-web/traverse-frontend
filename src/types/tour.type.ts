@@ -1,3 +1,4 @@
+
 export type TourActivityType =
   | "adventure"
   | "nature"
@@ -19,6 +20,11 @@ export interface TourDestination {
   state: string;
   city: string;
   address: string;
+}
+
+export interface TourLocation {
+  type: "Point";
+  coordinates: [number, number];
 }
 
 export interface ItineraryItem {
@@ -76,6 +82,7 @@ export interface Tour {
   title: string;
   description: string;
   destination: TourDestination;
+  location?: TourLocation;
   activityType: TourActivityType;
   durationHours: number;
   highlights: string[];
@@ -92,4 +99,8 @@ export interface Tour {
   customization?: TourCustomization;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface NearbyTour extends Tour {
+  distanceKm: number;
 }

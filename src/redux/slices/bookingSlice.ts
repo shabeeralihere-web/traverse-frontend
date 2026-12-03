@@ -6,10 +6,35 @@ import api from "@/lib/axios";
 
 // TYPES
 
-export interface CreateBookingData {
+export interface ScheduledBookingData {
+  bookingType?: "scheduled";
   tourId: string;
   availabilityId: string;
   participants: number;
+  acceptCancellationPolicy: true;
+  specialRequirements?: string;
+}
+
+export interface CustomBookingData {
+  bookingType: "custom";
+  tourId: string;
+  participants: number;
+  requestedStartTime: string;
+  requestedEndTime: string;
+  specialRequirements?: string;
+}
+
+export type CreateBookingData =
+  | ScheduledBookingData
+  | CustomBookingData;
+
+export interface ApproveCustomBookingData {
+  bookingId: string;
+  startTime: string;
+  endTime: string;
+  capacity: number;
+  pricePerParticipant: number;
+  reason?: string;
 }
 
 export interface BookingTour {
@@ -39,29 +64,65 @@ export interface BookingTraveler {
   email: string;
 }
 
+export type BookingStatus =
+  | "pending"
+  | "pending_approval"
+  | "pending_payment"
+  | "confirmed"
+  | "declined"
+  | "cancelled"
+  | "completed"
+  | "payment_failed"
+  | "expired";
+
+export type BookingPaymentStatus =
+  | "pending"
+  | "paid"
+  | "failed"
+  | "partially_refunded"
+  | "refunded";
+
 export interface Booking {
   _id: string;
+
   traveler: string | BookingTraveler;
   tour: string | BookingTour;
-  availability: string | BookingAvailability;
+  availability: string | BookingAvailability | null;
+
   participants: number;
+
+
   pricePerParticipant: number;
   currency: string;
   totalPrice: number;
+
   specialRequirements?: string;
-  status:
-    | "pending"
-    | "confirmed"
-    | "declined"
-    | "cancelled"
-    | "completed";
+
+  status: BookingStatus;
+  paymentStatus: BookingPaymentStatus;
+
+  bookingType?: "scheduled" | "custom";
+
+  requestedStartTime?: string;
+  requestedEndTime?: string;
+
+  cancellationPolicyAcceptance?: {
+    accepted: boolean;
+    acceptedAt: string | null;
+  };
+
   cancellation?: {
     cancelledBy?: string;
     cancelledAt?: string;
     reason?: string;
     refundPercentage?: number | null;
     refundAmount?: number | null;
+    refundStatus?: string;
+    refundedAmount?: number;
+    refundedAt?: string | null;
   };
+
+  paymentExpiresAt?: string | null;
   confirmedAt?: string | null;
   completedAt?: string | null;
   createdAt: string;
@@ -85,6 +146,7 @@ interface ApiError {
 
 interface BookingState {
   createdBooking: Booking | null;
+
   bookings: Booking[];
   managedBookings: Booking[];
 
@@ -131,7 +193,7 @@ const getErrorMessage = (
   return axiosError.response?.data?.message || fallback;
 };
 
-// 1. CREATE BOOKING
+// CREATE BOOKING
 
 export const createBooking = createAsyncThunk<
   BookingResponse,
@@ -155,7 +217,7 @@ export const createBooking = createAsyncThunk<
   }
 );
 
-// 2. GET MY BOOKINGS
+// GET MY BOOKINGS
 
 export const getMyBookings = createAsyncThunk<
   BookingsResponse,
@@ -178,7 +240,7 @@ export const getMyBookings = createAsyncThunk<
   }
 );
 
-// 3. GET OPERATOR BOOKINGS
+// GET OPERATOR BOOKINGS
 
 export const getOperatorBookings = createAsyncThunk<
   BookingsResponse,
@@ -201,7 +263,7 @@ export const getOperatorBookings = createAsyncThunk<
   }
 );
 
-// 4. GET ADMIN BOOKINGS
+// GET ADMIN BOOKINGS
 
 export const getAdminBookings = createAsyncThunk<
   BookingsResponse,
@@ -224,30 +286,64 @@ export const getAdminBookings = createAsyncThunk<
   }
 );
 
-// 5. CONFIRM BOOKING
+// ACCEPT CANCELLATION POLICY
 
-export const confirmBooking = createAsyncThunk<
+export const acceptCancellationPolicy = createAsyncThunk<
   BookingResponse,
   string,
   { rejectValue: string }
 >(
-  "booking/confirmBooking",
+  "booking/acceptCancellationPolicy",
   async (bookingId, { rejectWithValue }) => {
     try {
       const response = await api.patch<BookingResponse>(
-        `/api/bookings/${bookingId}/confirm`
+        `/api/bookings/${bookingId}/accept-policy`,
+        { acceptCancellationPolicy: true }
       );
 
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to confirm booking.")
+        getErrorMessage(
+          error,
+          "Unable to accept the cancellation policy."
+        )
       );
     }
   }
 );
 
-// 6. DECLINE BOOKING
+// APPROVE CUSTOM BOOKING
+
+export const approveCustomBooking = createAsyncThunk<
+  BookingResponse,
+  ApproveCustomBookingData,
+  { rejectValue: string }
+>(
+  "booking/approveCustomBooking",
+  async (
+    { bookingId, ...approvalData },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await api.patch<BookingResponse>(
+        `/api/bookings/${bookingId}/approve-request`,
+        approvalData
+      );
+
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(
+          error,
+          "Unable to approve the booking request."
+        )
+      );
+    }
+  }
+);
+
+// DECLINE BOOKING
 
 export const declineBooking = createAsyncThunk<
   BookingResponse,
@@ -270,7 +366,7 @@ export const declineBooking = createAsyncThunk<
   }
 );
 
-// 7. CANCEL BOOKING
+// CANCEL BOOKING
 
 export const cancelBooking = createAsyncThunk<
   BookingResponse,
@@ -292,6 +388,21 @@ export const cancelBooking = createAsyncThunk<
     }
   }
 );
+
+// UPDATE A BOOKING IN AN ARRAY
+
+const replaceBooking = (
+  bookings: Booking[],
+  updatedBooking: Booking
+) => {
+  const index = bookings.findIndex(
+    (booking) => booking._id === updatedBooking._id
+  );
+
+  if (index !== -1) {
+    bookings[index] = updatedBooking;
+  }
+};
 
 // SLICE
 
@@ -391,27 +502,42 @@ const bookingSlice = createSlice({
           action.payload || "Unable to load all bookings.";
       })
 
-      // CONFIRM BOOKING
-      .addCase(confirmBooking.pending, (state) => {
+      // ACCEPT CANCELLATION POLICY
+      .addCase(acceptCancellationPolicy.pending, (state) => {
         state.actionLoading = true;
         state.actionError = null;
         state.successMessage = null;
       })
-      .addCase(confirmBooking.fulfilled, (state, action) => {
+      .addCase(acceptCancellationPolicy.fulfilled, (state, action) => {
+        state.actionLoading = false;
+        state.successMessage = action.payload.message;
+        state.createdBooking = action.payload.data;
+
+        replaceBooking(state.bookings, action.payload.data);
+        replaceBooking(state.managedBookings, action.payload.data);
+      })
+      .addCase(acceptCancellationPolicy.rejected, (state, action) => {
+        state.actionLoading = false;
+        state.actionError =
+          action.payload || "Unable to accept the cancellation policy.";
+      })
+
+      // APPROVE CUSTOM BOOKING
+      .addCase(approveCustomBooking.pending, (state) => {
+        state.actionLoading = true;
+        state.actionError = null;
+        state.successMessage = null;
+      })
+      .addCase(approveCustomBooking.fulfilled, (state, action) => {
         state.actionLoading = false;
         state.successMessage = action.payload.message;
 
-        state.managedBookings = state.managedBookings.map(
-          (booking) =>
-            booking._id === action.payload.data._id
-              ? { ...booking, ...action.payload.data }
-              : booking
-        );
+        replaceBooking(state.managedBookings, action.payload.data);
       })
-      .addCase(confirmBooking.rejected, (state, action) => {
+      .addCase(approveCustomBooking.rejected, (state, action) => {
         state.actionLoading = false;
         state.actionError =
-          action.payload || "Unable to confirm booking.";
+          action.payload || "Unable to approve the booking request.";
       })
 
       // DECLINE BOOKING
@@ -424,12 +550,7 @@ const bookingSlice = createSlice({
         state.actionLoading = false;
         state.successMessage = action.payload.message;
 
-        state.managedBookings = state.managedBookings.map(
-          (booking) =>
-            booking._id === action.payload.data._id
-              ? { ...booking, ...action.payload.data }
-              : booking
-        );
+        replaceBooking(state.managedBookings, action.payload.data);
       })
       .addCase(declineBooking.rejected, (state, action) => {
         state.actionLoading = false;
@@ -447,11 +568,7 @@ const bookingSlice = createSlice({
         state.actionLoading = false;
         state.successMessage = action.payload.message;
 
-        state.bookings = state.bookings.map((booking) =>
-          booking._id === action.payload.data._id
-            ? { ...booking, ...action.payload.data }
-            : booking
-        );
+        replaceBooking(state.bookings, action.payload.data);
       })
       .addCase(cancelBooking.rejected, (state, action) => {
         state.actionLoading = false;
@@ -460,6 +577,8 @@ const bookingSlice = createSlice({
       });
   },
 });
+
+// EXPORT ACTIONS
 
 export const {
   clearBookingState,

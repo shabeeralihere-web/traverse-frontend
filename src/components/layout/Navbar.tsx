@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { MessageCircle } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 
@@ -34,7 +35,6 @@ export default function Navbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Load profile information.
   useEffect(() => {
     if (!initialized) return;
 
@@ -47,7 +47,6 @@ export default function Navbar() {
     }
   }, [dispatch, initialized, isAuthenticated, profile]);
 
-  // Load operator application status.
   useEffect(() => {
     if (!initialized) return;
 
@@ -80,13 +79,18 @@ export default function Navbar() {
 
   const isAdmin = user?.role === "admin";
   const isTraveler = user?.role === "traveler";
+  const isOperator = user?.role === "operator";
+
+  const canAccessChat =
+    initialized &&
+    isAuthenticated &&
+    (isTraveler || isOperator);
 
   const isApprovedOperator =
-    user?.role === "operator" &&
-    applicationStatus === "approved";
+    isOperator && applicationStatus === "approved";
 
   const isOperatorApplicant =
-    user?.role === "operator" &&
+    isOperator &&
     (applicationStatus === "pending" ||
       applicationStatus === "rejected");
 
@@ -102,39 +106,30 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-[90] w-full border-b border-gray-100 bg-white">
-
-      {/* Main Navbar */}
       <nav className="relative mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 xl:px-12">
 
-        {/* LEFT: Brand Logo */}
-        
-{/* LEFT: Brand Logo */}
-<Link
-  href="/"
-  onClick={closeMenus}
-  aria-label="Traverse home"
-  className="flex h-full shrink-0 items-center gap-2.5"
->
-  {/* Logo Symbol */}
-  <span className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14">
-    <Image
-      src="/traverse-logo-v2.png"
-      alt="Traverse"
-      width={56}
-      height={56}
-      priority
-      className="block h-full w-full object-contain"
-    />
-  </span>
+        <Link
+          href="/"
+          onClick={closeMenus}
+          aria-label="Traverse home"
+          className="flex h-full shrink-0 items-center gap-2.5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center sm:h-14 sm:w-14">
+            <Image
+              src="/traverse-logo-v2.png"
+              alt="Traverse"
+              width={56}
+              height={56}
+              priority
+              className="block h-full w-full object-contain"
+            />
+          </span>
 
-  {/* Brand Name */}
-  <span className="relative top-[1px] whitespace-nowrap font-[family-name:var(--font-league-spartan)] text-xl font-bold uppercase leading-none tracking-[-0.035em] text-[#17452d] sm:text-2xl">
-    TRAVERSE
-  </span>
-</Link>
+          <span className="relative top-[1px] whitespace-nowrap font-[family-name:var(--font-league-spartan)] text-xl font-bold uppercase leading-none tracking-[-0.035em] text-[#17452d] sm:text-2xl">
+            TRAVERSE
+          </span>
+        </Link>
 
-
-        {/* CENTER: Desktop Navigation */}
         <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex">
           <div className="flex items-center gap-6 xl:gap-9">
 
@@ -142,7 +137,6 @@ export default function Navbar() {
               Explore
             </Link>
 
-            {/* Admin and Approved Operator */}
             {initialized &&
               isAuthenticated &&
               (isAdmin || isApprovedOperator) && (
@@ -154,7 +148,6 @@ export default function Navbar() {
                 </Link>
               )}
 
-            {/* Traveler Navigation */}
             {initialized && isAuthenticated && isTraveler && (
               <>
                 <Link
@@ -177,18 +170,25 @@ export default function Navbar() {
               About
             </Link>
 
+            {canAccessChat && (
+              <Link
+                href="/chat"
+                className={`${navLinkClass} flex items-center gap-2`}
+              >
+                <MessageCircle size={18} />
+                Chat
+              </Link>
+            )}
+
           </div>
         </div>
 
-        {/* RIGHT: Account Actions */}
         <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
 
-          {/* Authentication Loading */}
           {!initialized ? (
             <div className="h-9 w-24 animate-pulse rounded-full bg-gray-100" />
           ) : isAuthenticated && user ? (
 
-            /* Logged-in Profile */
             <Link
               href="/profile"
               onClick={closeMenus}
@@ -217,7 +217,6 @@ export default function Navbar() {
 
           ) : (
 
-            /* Guest Desktop Actions */
             <div className="hidden items-center gap-5 lg:flex xl:gap-7">
 
               <Link
@@ -264,7 +263,6 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* Mobile Menu Button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
@@ -304,10 +302,8 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile Navigation */}
       {mobileMenuOpen && (
         <>
-          {/* Backdrop */}
           <button
             type="button"
             aria-label="Close navigation menu"
@@ -315,7 +311,6 @@ export default function Navbar() {
             className="fixed inset-0 top-20 z-30 bg-black/10 lg:hidden"
           />
 
-          {/* Dropdown */}
           <div className="absolute left-0 right-0 top-full z-40 border-t border-gray-100 bg-white px-4 pb-5 pt-3 shadow-lg sm:px-6 lg:hidden">
 
             <div className="flex flex-col gap-1">
@@ -328,7 +323,6 @@ export default function Navbar() {
                 Explore
               </Link>
 
-              {/* Dashboard */}
               {initialized &&
                 isAuthenticated &&
                 (isAdmin || isApprovedOperator) && (
@@ -341,7 +335,6 @@ export default function Navbar() {
                   </Link>
                 )}
 
-              {/* Traveler Links */}
               {initialized && isAuthenticated && isTraveler && (
                 <>
                   <Link
@@ -370,9 +363,21 @@ export default function Navbar() {
                 About
               </Link>
 
+              {canAccessChat && (
+                <Link
+                  href="/chat"
+                  onClick={closeMenus}
+                  className={mobileLinkClass}
+                >
+                  <span className="flex items-center gap-2">
+                    <MessageCircle size={18} />
+                    Chat
+                  </span>
+                </Link>
+              )}
+
             </div>
 
-            {/* Authenticated Mobile Account */}
             {initialized && isAuthenticated && user && (
               <>
                 <div className="my-3 border-t border-gray-100" />
@@ -420,7 +425,6 @@ export default function Navbar() {
               </>
             )}
 
-            {/* Guest Mobile Actions */}
             {initialized && !isAuthenticated && (
               <>
                 <div className="my-3 border-t border-gray-100" />
@@ -478,7 +482,6 @@ export default function Navbar() {
           </div>
         </>
       )}
-
     </header>
   );
 }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +21,10 @@ import type {
   TourActivityType,
   TourPhoto,
   TourStatus,
+  TourLocation,
 } from "@/types/tour.type";
+
+import TourLocationPicker from "@/components/tours/TourLocationPicker";
 
 type TourFormProps = {
   mode?: "add" | "edit";
@@ -79,8 +81,7 @@ const inputClass =
 
 const labelClass = "text-sm font-medium text-[#183E13]";
 
-const sectionClass =
-  "rounded-xl border border-[#e3ece5] bg-white p-5 sm:p-6";
+const sectionClass = "rounded-xl border border-[#e3ece5] bg-white p-5 sm:p-6";
 
 function Section({
   number,
@@ -101,9 +102,7 @@ function Section({
         </span>
 
         <div>
-          <h2 className="text-base font-semibold text-[#183E13]">
-            {title}
-          </h2>
+          <h2 className="text-base font-semibold text-[#183E13]">{title}</h2>
 
           {description && (
             <p className="mt-1 text-sm leading-5 text-[#718275]">
@@ -164,7 +163,7 @@ function formatErrorPath(path: string) {
   if (labels[path]) return labels[path];
 
   const itineraryMatch = path.match(
-    /itinerary\[(\d+)\]\.(title|description|duration)/
+    /itinerary\[(\d+)\]\.(title|description|duration)/,
   );
 
   if (itineraryMatch) {
@@ -198,37 +197,36 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
   const tourId = mode === "edit" ? params.tourId : undefined;
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   const { isSavingTour, isLoadingTour, error } = useAppSelector(
-    (state) => state.tours
+    (state) => state.tours,
   );
 
   const [mounted, setMounted] = useState(false);
 
-  const [values, setValues] =
-    useState<AddTourFormValues>(initialValues);
+  const [values, setValues] = useState<AddTourFormValues>(initialValues);
+
+  const [location, setLocation] = useState<TourLocation | undefined>();
+  const [destinationChanged, setDestinationChanged] = useState(false);
 
   const [photos, setPhotos] = useState<File[]>([]);
   const [existingPhotos, setExistingPhotos] = useState<TourPhoto[]>([]);
 
-  const [currentStatus, setCurrentStatus] =
-    useState<TourStatus>("draft");
+  const [currentStatus, setCurrentStatus] = useState<TourStatus>("draft");
 
   const [isTourLoaded, setIsTourLoaded] = useState(mode === "add");
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [fieldErrors, setFieldErrors] = useState<
-    Record<string, string>
-  >({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [photoError, setPhotoError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
   const photoPreviews = useMemo(
     () => photos.map((photo) => URL.createObjectURL(photo)),
-    [photos]
+    [photos],
   );
 
   const totalPhotos = existingPhotos.length + photos.length;
@@ -312,9 +310,12 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
             ...tour.cancellationPolicy,
           },
         });
-
         setExistingPhotos(tour.photos || []);
         setCurrentStatus(tour.status);
+
+        setLocation(tour.location);
+        setDestinationChanged(false);
+
         setIsTourLoaded(true);
       })
       .catch((loadError: unknown) => {
@@ -323,7 +324,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
           setLoadError(
             typeof loadError === "string"
               ? loadError
-              : "Unable to load this tour. Please try again."
+              : "Unable to load this tour. Please try again.",
           );
         }
       });
@@ -331,15 +332,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
     return () => {
       cancelled = true;
     };
-  }, [
-    mounted,
-    initialized,
-    isAuthenticated,
-    user,
-    mode,
-    tourId,
-    dispatch,
-  ]);
+  }, [mounted, initialized, isAuthenticated, user, mode, tourId, dispatch]);
 
   useEffect(() => {
     return () => {
@@ -362,7 +355,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
 
   const updateValue = <K extends keyof AddTourFormValues>(
     key: K,
-    value: AddTourFormValues[K]
+    value: AddTourFormValues[K],
   ) => {
     setValues((current) => ({
       ...current,
@@ -374,7 +367,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
 
   const updateDestination = (
     key: keyof AddTourFormValues["destination"],
-    value: string
+    value: string,
   ) => {
     setValues((current) => ({
       ...current,
@@ -384,12 +377,14 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
       },
     }));
 
+    setLocation(undefined);
+    setDestinationChanged(true);
+
     clearFieldError(`destination.${key}`);
   };
-
   const updatePrice = (
     key: keyof AddTourFormValues["price"],
-    value: string
+    value: string,
   ) => {
     setValues((current) => ({
       ...current,
@@ -408,9 +403,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
   };
 
   // Handle new photo uploads.
-  const handlePhotosChange = (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
+  const handlePhotosChange = (event: ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(event.target.files || []);
 
     setPhotoError("");
@@ -421,21 +414,15 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
       return;
     }
 
-    const validTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const validTypes = ["image/jpeg", "image/png", "image/webp"];
 
     const invalidFile = selectedFiles.find(
-      (file) =>
-        !validTypes.includes(file.type) ||
-        file.size > 5 * 1024 * 1024
+      (file) => !validTypes.includes(file.type) || file.size > 5 * 1024 * 1024,
     );
 
     if (invalidFile) {
       setPhotoError(
-        "Please select JPEG, PNG or WebP images. Each image must be smaller than 5 MB."
+        "Please select JPEG, PNG or WebP images. Each image must be smaller than 5 MB.",
       );
       event.target.value = "";
       return;
@@ -447,21 +434,19 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
 
   const removePhoto = (index: number) => {
     setPhotos((current) =>
-      current.filter((_, photoIndex) => photoIndex !== index)
+      current.filter((_, photoIndex) => photoIndex !== index),
     );
   };
 
   const updateItinerary = (
     index: number,
     field: "title" | "description" | "duration",
-    value: string
+    value: string,
   ) => {
     setValues((current) => ({
       ...current,
       itinerary: current.itinerary.map((item, itemIndex) =>
-        itemIndex === index
-          ? { ...item, [field]: value }
-          : item
+        itemIndex === index ? { ...item, [field]: value } : item,
       ),
     }));
 
@@ -491,7 +476,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
     setValues((current) => ({
       ...current,
       itinerary: current.itinerary.filter(
-        (_, itemIndex) => itemIndex !== index
+        (_, itemIndex) => itemIndex !== index,
       ),
     }));
 
@@ -500,62 +485,51 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
 
   const updateListField = (
     key: "highlights" | "inclusions" | "exclusions",
-    value: string
+    value: string,
   ) => {
     updateValue(
       key,
       value
         .split("\n")
         .map((item) => item.trim())
-        .filter(Boolean)
+        .filter(Boolean),
     );
   };
 
   const buildFormData = (
     validatedValues: AddTourFormValues,
-    status?: TourSubmitStatus
+    status?: TourSubmitStatus,
+    selectedLocation?: TourLocation,
   ) => {
     const formData = new FormData();
 
     formData.append("title", validatedValues.title);
     formData.append("description", validatedValues.description);
     formData.append("activityType", validatedValues.activityType);
-    formData.append(
-      "durationHours",
-      String(validatedValues.durationHours)
-    );
+
+    formData.append("durationHours", String(validatedValues.durationHours));
+
     formData.append("meetingPoint", validatedValues.meetingPoint);
 
-    formData.append(
-      "destination",
-      JSON.stringify(validatedValues.destination)
-    );
+    formData.append("destination", JSON.stringify(validatedValues.destination));
 
-    formData.append(
-      "highlights",
-      JSON.stringify(validatedValues.highlights)
-    );
+    if (selectedLocation) {
+      formData.append("location", JSON.stringify(selectedLocation));
+    }
 
-    formData.append(
-      "itinerary",
-      JSON.stringify(validatedValues.itinerary)
-    );
+    formData.append("highlights", JSON.stringify(validatedValues.highlights));
 
-    formData.append(
-      "inclusions",
-      JSON.stringify(validatedValues.inclusions)
-    );
+    formData.append("itinerary", JSON.stringify(validatedValues.itinerary));
 
-    formData.append(
-      "exclusions",
-      JSON.stringify(validatedValues.exclusions)
-    );
+    formData.append("inclusions", JSON.stringify(validatedValues.inclusions));
+
+    formData.append("exclusions", JSON.stringify(validatedValues.exclusions));
 
     formData.append("price", JSON.stringify(validatedValues.price));
 
     formData.append(
       "cancellationPolicy",
-      JSON.stringify(validatedValues.cancellationPolicy)
+      JSON.stringify(validatedValues.cancellationPolicy),
     );
 
     photos.forEach((photo) => {
@@ -568,7 +542,6 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
 
     return formData;
   };
-
   const handleSubmit = async (status?: TourSubmitStatus) => {
     setFieldErrors({});
     setPhotoError("");
@@ -603,24 +576,31 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
       return;
     }
 
-    const finalStatus =
-      mode === "edit"
-        ? currentStatus
-        : status || "draft";
+    // Require a new map location when the destination changes during editing.
+    if (mode === "edit" && destinationChanged && !location) {
+      setSubmitError(
+        "Please select the updated tour location on the map before saving.",
+      );
+
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+
+      return;
+    }
+
+    const finalStatus = mode === "edit" ? currentStatus : status || "draft";
 
     const extraErrors: Record<string, string> = {};
 
-    if (
-      finalStatus === "published" &&
-      totalPhotos === 0
-    ) {
+    if (finalStatus === "published" && totalPhotos === 0) {
       setPhotoError("Add at least one photo before publishing.");
     }
 
-    if (
-      finalStatus === "published" &&
-      validatedValues.itinerary.length === 0
-    ) {
+    if (finalStatus === "published" && validatedValues.itinerary.length === 0) {
       extraErrors.itinerary =
         "Add at least one itinerary step before publishing.";
     }
@@ -641,7 +621,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
       return;
     }
 
-    const formData = buildFormData(validatedValues, status);
+    const formData = buildFormData(validatedValues, status, location);
 
     try {
       if (mode === "edit" && tourId) {
@@ -649,30 +629,22 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
           updateTour({
             tourId,
             formData,
-          })
+          }),
         ).unwrap();
       } else {
         await dispatch(createTour(formData)).unwrap();
       }
 
-      router.push(
-        user?.role === "admin"
-          ? "/admin/tours"
-          : "/operator/tours"
-      );
+      router.push(user?.role === "admin" ? "/admin/tours" : "/operator/tours");
     } catch {
       setSubmitError(
-        "We couldn't save your tour. Please check the error message and try again."
+        "We couldn't save your tour. Please check the error message and try again.",
       );
     }
   };
 
   const backToTours = () => {
-    router.push(
-      user?.role === "admin"
-        ? "/admin/tours"
-        : "/operator/tours"
-    );
+    router.push(user?.role === "admin" ? "/admin/tours" : "/operator/tours");
   };
 
   if (
@@ -684,9 +656,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
   ) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-white">
-        <p className="text-sm text-[#66806d]">
-          Checking access...
-        </p>
+        <p className="text-sm text-[#66806d]">Checking access...</p>
       </main>
     );
   }
@@ -695,12 +665,8 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-white px-4">
         <div className="text-center">
-          <h2 className="text-lg font-semibold text-[#183E13]">
-            Invalid tour
-          </h2>
-          <p className="mt-2 text-sm text-gray-500">
-            The tour ID is missing.
-          </p>
+          <h2 className="text-lg font-semibold text-[#183E13]">Invalid tour</h2>
+          <p className="mt-2 text-sm text-gray-500">The tour ID is missing.</p>
           <button
             type="button"
             onClick={backToTours}
@@ -736,9 +702,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
   if (mode === "edit" && (!isTourLoaded || isLoadingTour)) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-white">
-        <p className="text-sm text-[#66806d]">
-          Loading tour details...
-        </p>
+        <p className="text-sm text-[#66806d]">Loading tour details...</p>
       </main>
     );
   }
@@ -923,26 +887,21 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                   maxLength={120}
                   placeholder="e.g. Munnar Hills and Tea Garden Experience"
                   value={values.title}
-                  onChange={(event) =>
-                    updateValue("title", event.target.value)
-                  }
+                  onChange={(event) => updateValue("title", event.target.value)}
                 />
                 <p className="mt-1 text-right text-xs text-[#91a195]">
                   {values.title.length}/120
                 </p>
               </Field>
 
-              <Field
-                label="Category"
-                error={fieldErrors.activityType}
-              >
+              <Field label="Category" error={fieldErrors.activityType}>
                 <select
                   className={inputClass}
                   value={values.activityType}
                   onChange={(event) =>
                     updateValue(
                       "activityType",
-                      event.target.value as TourActivityType
+                      event.target.value as TourActivityType,
                     )
                   }
                 >
@@ -955,10 +914,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
               </Field>
 
               <div className="md:col-span-2">
-                <Field
-                  label="Tour description"
-                  error={fieldErrors.description}
-                >
+                <Field label="Tour description" error={fieldErrors.description}>
                   <textarea
                     className={inputClass}
                     rows={4}
@@ -980,10 +936,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
             description="Tell travelers where the tour takes place and where they should meet."
           >
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field
-                label="Country"
-                error={fieldErrors["destination.country"]}
-              >
+              <Field label="Country" error={fieldErrors["destination.country"]}>
                 <input
                   className={inputClass}
                   placeholder="India"
@@ -994,10 +947,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                 />
               </Field>
 
-              <Field
-                label="State"
-                error={fieldErrors["destination.state"]}
-              >
+              <Field label="State" error={fieldErrors["destination.state"]}>
                 <input
                   className={inputClass}
                   placeholder="e.g. Kerala"
@@ -1037,10 +987,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
               </Field>
 
               <div className="sm:col-span-2">
-                <Field
-                  label="Meeting point"
-                  error={fieldErrors.meetingPoint}
-                >
+                <Field label="Meeting point" error={fieldErrors.meetingPoint}>
                   <input
                     className={inputClass}
                     placeholder="e.g. Main entrance of Munnar town"
@@ -1051,6 +998,22 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                   />
                 </Field>
               </div>
+            </div>
+            <div className="mt-6 border-t border-[#e8f0e9] pt-5">
+              <TourLocationPicker
+                value={location}
+                onChange={(selectedLocation) => {
+                  setLocation(selectedLocation);
+                  setSubmitError("");
+                }}
+                searchContext={[
+                  values.destination.city,
+                  values.destination.state,
+                  values.destination.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              />
             </div>
           </Section>
 
@@ -1073,10 +1036,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                   className={inputClass}
                   value={values.durationHours}
                   onChange={(event) =>
-                    updateValue(
-                      "durationHours",
-                      Number(event.target.value)
-                    )
+                    updateValue("durationHours", Number(event.target.value))
                   }
                 />
               </Field>
@@ -1091,10 +1051,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                     className="border-r border-[#dce9df] bg-[#f8faf8] px-3 text-sm text-[#183E13] outline-none"
                     value={values.price.currency}
                     onChange={(event) =>
-                      updatePrice(
-                        "currency",
-                        event.target.value
-                      )
+                      updatePrice("currency", event.target.value)
                     }
                   >
                     <option value="INR">INR ₹</option>
@@ -1126,14 +1083,13 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
             title="Highlights and Itinerary"
             description="Explain what travelers will experience during the tour."
           >
-            <Field
-              label="Tour highlights"
-              error={fieldErrors.highlights}
-            >
+            <Field label="Tour highlights" error={fieldErrors.highlights}>
               <textarea
                 className={inputClass}
                 rows={3}
-                placeholder={"Tea garden visit\nScenic viewpoints\nLocal food experience"}
+                placeholder={
+                  "Tea garden visit\nScenic viewpoints\nLocal food experience"
+                }
                 value={values.highlights.join("\n")}
                 onChange={(event) =>
                   updateListField("highlights", event.target.value)
@@ -1190,33 +1146,21 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                     <div className="grid gap-4 md:grid-cols-2">
                       <Field
                         label="Activity title"
-                        error={
-                          fieldErrors[
-                            `itinerary[${index}].title`
-                          ]
-                        }
+                        error={fieldErrors[`itinerary[${index}].title`]}
                       >
                         <input
                           className={inputClass}
                           placeholder="e.g. Tea garden visit"
                           value={item.title}
                           onChange={(event) =>
-                            updateItinerary(
-                              index,
-                              "title",
-                              event.target.value
-                            )
+                            updateItinerary(index, "title", event.target.value)
                           }
                         />
                       </Field>
 
                       <Field
                         label="Duration"
-                        error={
-                          fieldErrors[
-                            `itinerary[${index}].duration`
-                          ]
-                        }
+                        error={fieldErrors[`itinerary[${index}].duration`]}
                       >
                         <input
                           className={inputClass}
@@ -1226,7 +1170,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                             updateItinerary(
                               index,
                               "duration",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -1235,11 +1179,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                       <div className="md:col-span-2">
                         <Field
                           label="Activity description"
-                          error={
-                            fieldErrors[
-                              `itinerary[${index}].description`
-                            ]
-                          }
+                          error={fieldErrors[`itinerary[${index}].description`]}
                         >
                           <textarea
                             className={inputClass}
@@ -1250,7 +1190,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                               updateItinerary(
                                 index,
                                 "description",
-                                event.target.value
+                                event.target.value,
                               )
                             }
                           />
@@ -1281,10 +1221,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
             description="Clearly explain what is included in the tour price."
           >
             <div className="grid gap-5 md:grid-cols-2">
-              <Field
-                label="What's included"
-                error={fieldErrors.inclusions}
-              >
+              <Field label="What's included" error={fieldErrors.inclusions}>
                 <textarea
                   className={inputClass}
                   rows={4}
@@ -1299,10 +1236,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                 </p>
               </Field>
 
-              <Field
-                label="What's not included"
-                error={fieldErrors.exclusions}
-              >
+              <Field label="What's not included" error={fieldErrors.exclusions}>
                 <textarea
                   className={inputClass}
                   rows={4}
@@ -1333,16 +1267,8 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                     "Free cancellation window",
                     "Hours",
                   ],
-                  [
-                    "partialRefundHours",
-                    "Partial refund window",
-                    "Hours",
-                  ],
-                  [
-                    "partialRefundPercentage",
-                    "Partial refund",
-                    "%",
-                  ],
+                  ["partialRefundHours", "Partial refund window", "Hours"],
+                  ["partialRefundPercentage", "Partial refund", "%"],
                   [
                     "lateCancellationRefundPercentage",
                     "Late cancellation refund",
@@ -1353,11 +1279,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                     "Operator cancellation refund",
                     "%",
                   ],
-                  [
-                    "noShowRefundPercentage",
-                    "No-show refund",
-                    "%",
-                  ],
+                  ["noShowRefundPercentage", "No-show refund", "%"],
                 ] as const
               ).map(([key, label, suffix]) => (
                 <Field
@@ -1381,9 +1303,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                           },
                         }));
 
-                        clearFieldError(
-                          `cancellationPolicy.${key}`
-                        );
+                        clearFieldError(`cancellationPolicy.${key}`);
                       }}
                     />
 
@@ -1397,9 +1317,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
           </Section>
 
           {/* Validation summary at the bottom */}
-          {(validationErrors.length > 0 ||
-            photoError ||
-            submitError) && (
+          {(validationErrors.length > 0 || photoError || submitError) && (
             <div
               ref={errorSummaryRef}
               role="alert"
@@ -1418,8 +1336,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                   >
                     <span className="mt-0.5">•</span>
                     <span>
-                      <strong>{formatErrorPath(path)}:</strong>{" "}
-                      {message}
+                      <strong>{formatErrorPath(path)}:</strong> {message}
                     </span>
                   </li>
                 ))}
@@ -1468,9 +1385,7 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
                 type="button"
                 disabled={isSavingTour}
                 onClick={() =>
-                  mode === "add"
-                    ? handleSubmit("published")
-                    : handleSubmit()
+                  mode === "add" ? handleSubmit("published") : handleSubmit()
                 }
                 className="rounded-lg bg-[#1F5219] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#183E13] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -1487,4 +1402,3 @@ export default function TourForm({ mode = "add" }: TourFormProps) {
     </main>
   );
 }
-  
