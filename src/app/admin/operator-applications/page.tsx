@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -17,7 +16,7 @@ export default function AdminPage() {
   const router = useRouter();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   const {
@@ -29,7 +28,7 @@ export default function AdminPage() {
   } = useAppSelector((state) => state.admin);
 
   const [selectedApplication, setSelectedApplication] = useState<string | null>(
-    null
+    null,
   );
 
   const [rejectionReason, setRejectionReason] = useState("");
@@ -59,9 +58,7 @@ export default function AdminPage() {
   }, [initialized, isAuthenticated, user?.role, dispatch]);
 
   const handleApprove = async (applicationId: string) => {
-    const result = await dispatch(
-      approveApplication(applicationId)
-    );
+    const result = await dispatch(approveApplication(applicationId));
 
     if (approveApplication.fulfilled.match(result)) {
       setSelectedApplication(null);
@@ -75,7 +72,7 @@ export default function AdminPage() {
       rejectApplication({
         applicationId: rejectingApplicationId,
         rejectionReason: rejectionReason.trim(),
-      })
+      }),
     );
 
     if (rejectApplication.fulfilled.match(result)) {
@@ -123,9 +120,7 @@ export default function AdminPage() {
           </div>
 
           <div className="rounded-2xl border border-gray-200 bg-white p-6">
-            <p className="text-sm font-medium text-gray-500">
-              Admin Account
-            </p>
+            <p className="text-sm font-medium text-gray-500">Admin Account</p>
 
             <p className="mt-2 text-lg font-semibold text-gray-900">
               {user.name}
@@ -237,9 +232,7 @@ export default function AdminPage() {
                       </div>
 
                       <div>
-                        <p className="font-semibold text-gray-800">
-                          Website
-                        </p>
+                        <p className="font-semibold text-gray-800">Website</p>
                         {application.website ? (
                           <a
                             href={application.website}
@@ -286,9 +279,7 @@ export default function AdminPage() {
                         }
                         className="rounded-lg bg-green-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isApprovingApplication
-                          ? "Processing..."
-                          : "Approve"}
+                        {isApprovingApplication ? "Processing..." : "Approve"}
                       </button>
 
                       <button
@@ -338,8 +329,7 @@ export default function AdminPage() {
                             type="button"
                             onClick={handleReject}
                             disabled={
-                              !rejectionReason.trim() ||
-                              isRejectingApplication
+                              !rejectionReason.trim() || isRejectingApplication
                             }
                             className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
                           >

@@ -1,16 +1,10 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
@@ -65,10 +59,7 @@ const initialFilters: Filters = {
   sort: "newest",
 };
 
-function formatPrice(
-  amount: number,
-  currency: Tour["price"]["currency"]
-) {
+function formatPrice(amount: number, currency: Tour["price"]["currency"]) {
   try {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -88,10 +79,7 @@ function getPageNumbers(currentPage: number, totalPages: number) {
   const start = Math.max(1, currentPage - 2);
   const end = Math.min(totalPages, currentPage + 2);
 
-  return Array.from(
-    { length: end - start + 1 },
-    (_, index) => start + index
-  );
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 }
 
 function FilterLabel({ children }: { children: React.ReactNode }) {
@@ -123,21 +111,16 @@ export default function ToursPage() {
     totalCount,
   } = useAppSelector((state) => state.tours);
 
-  const {
-    savedTours,
-    error: savedTourError,
-  } = useAppSelector((state) => state.savedTours);
+  const { savedTours, error: savedTourError } = useAppSelector(
+    (state) => state.savedTours,
+  );
 
-  const {
-    user,
-    isAuthenticated,
-    initialized,
-  } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, initialized } = useAppSelector(
+    (state) => state.auth,
+  );
 
   const isTraveler =
-    initialized &&
-    isAuthenticated &&
-    user?.role === "traveler";
+    initialized && isAuthenticated && user?.role === "traveler";
 
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -161,9 +144,9 @@ export default function ToursPage() {
   const wasLoadingRef = useRef(false);
   const loadedMobilePageRef = useRef<number | null>(null);
 
-  const [saveModal, setSaveModal] = useState<
-    "guest" | "restricted" | null
-  >(null);
+  const [saveModal, setSaveModal] = useState<"guest" | "restricted" | null>(
+    null,
+  );
 
   const [pendingTourId, setPendingTourId] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
@@ -200,25 +183,17 @@ export default function ToursPage() {
       ? mobileTours
       : publicTours;
 
-  const activePagination = isNearbyMode
-    ? nearbyPagination
-    : pagination;
+  const activePagination = isNearbyMode ? nearbyPagination : pagination;
 
   const activeTotalCount = isNearbyMode
-    ? nearbyPagination?.totalCount ?? 0
+    ? (nearbyPagination?.totalCount ?? 0)
     : totalCount;
 
-  const isLoadingResults = isNearbyMode
-    ? isLoadingNearbyTours
-    : isLoadingTours;
+  const isLoadingResults = isNearbyMode ? isLoadingNearbyTours : isLoadingTours;
 
   const activeError = isNearbyMode ? nearbyError : error;
 
-  const activePage = isNearbyMode
-    ? nearbyPage
-    : isMobile
-      ? mobilePage
-      : page;
+  const activePage = isNearbyMode ? nearbyPage : isMobile ? mobilePage : page;
 
   const isTourSaved = (tourId: string) =>
     savedTours.some((tour) => tour._id === tourId);
@@ -278,7 +253,7 @@ export default function ToursPage() {
         sort: filters.sort,
         page: requestPage,
         limit: PAGE_SIZE,
-      })
+      }),
     );
 
     return () => {
@@ -332,13 +307,9 @@ export default function ToursPage() {
         return publicTours;
       }
 
-      const existingIds = new Set(
-        previousTours.map((tour) => tour._id)
-      );
+      const existingIds = new Set(previousTours.map((tour) => tour._id));
 
-      const newTours = publicTours.filter(
-        (tour) => !existingIds.has(tour._id)
-      );
+      const newTours = publicTours.filter((tour) => !existingIds.has(tour._id));
 
       return [...previousTours, ...newTours];
     });
@@ -368,9 +339,7 @@ export default function ToursPage() {
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setLocationError(
-        "Your browser does not support location access."
-      );
+      setLocationError("Your browser does not support location access.");
       return;
     }
 
@@ -395,7 +364,7 @@ export default function ToursPage() {
             ...coordinates,
             page: 1,
             limit: PAGE_SIZE,
-          })
+          }),
         );
 
         setIsGettingLocation(false);
@@ -405,19 +374,17 @@ export default function ToursPage() {
 
         if (locationError.code === 1) {
           setLocationError(
-            "Location permission was denied. Allow location access in your browser and try again."
+            "Location permission was denied. Allow location access in your browser and try again.",
           );
         } else if (locationError.code === 2) {
           setLocationError(
-            "Your current location is unavailable. Please check your device location settings."
+            "Your current location is unavailable. Please check your device location settings.",
           );
         } else if (locationError.code === 3) {
-          setLocationError(
-            "Location request timed out. Please try again."
-          );
+          setLocationError("Location request timed out. Please try again.");
         } else {
           setLocationError(
-            "Unable to get your current location. Please try again."
+            "Unable to get your current location. Please try again.",
           );
         }
       },
@@ -425,7 +392,7 @@ export default function ToursPage() {
         enableHighAccuracy: false,
         timeout: 15000,
         maximumAge: 300000,
-      }
+      },
     );
   };
 
@@ -469,13 +436,12 @@ export default function ToursPage() {
     () =>
       getPageNumbers(
         pagination?.currentPage ?? page,
-        pagination?.totalPages ?? 0
+        pagination?.totalPages ?? 0,
       ),
-    [pagination, page]
+    [pagination, page],
   );
 
-  const showingFrom =
-    totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const showingFrom = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
 
   const showingTo = Math.min(page * PAGE_SIZE, totalCount);
 
@@ -486,7 +452,7 @@ export default function ToursPage() {
           ...userCoordinates,
           page: nearbyPage,
           limit: PAGE_SIZE,
-        })
+        }),
       );
       return;
     }
@@ -509,7 +475,7 @@ export default function ToursPage() {
         minDuration: filters.minDuration || undefined,
         maxDuration: filters.maxDuration || undefined,
         sort: filters.sort,
-      })
+      }),
     );
   };
 
@@ -526,7 +492,7 @@ export default function ToursPage() {
             ...userCoordinates,
             page: nextPage,
             limit: PAGE_SIZE,
-          })
+          }),
         ).unwrap();
 
         setNearbyPage(nextPage);
@@ -573,7 +539,7 @@ export default function ToursPage() {
       setSaveMessage(
         typeof error === "string"
           ? error
-          : "Unable to update your saved tours. Please try again."
+          : "Unable to update your saved tours. Please try again.",
       );
     } finally {
       setPendingTourId(null);
@@ -611,9 +577,7 @@ export default function ToursPage() {
                 id="tour-search"
                 type="search"
                 value={filters.search}
-                onChange={(event) =>
-                  updateFilter("search", event.target.value)
-                }
+                onChange={(event) => updateFilter("search", event.target.value)}
                 placeholder="Try gunnar, kayaking, trekking..."
                 className="w-full border-0 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:ring-0"
               />
@@ -623,7 +587,10 @@ export default function ToursPage() {
 
             <div className="flex items-center justify-between gap-2 sm:justify-start">
               <p className="text-xs text-gray-500">
-                {(isNearbyMode ? activeTotalCount : totalCount).toLocaleString("en-IN")} experiences
+                {(isNearbyMode ? activeTotalCount : totalCount).toLocaleString(
+                  "en-IN",
+                )}{" "}
+                experiences
               </p>
 
               <button
@@ -680,9 +647,7 @@ export default function ToursPage() {
             id="tour-search-mobile"
             type="search"
             value={filters.search}
-            onChange={(event) =>
-              updateFilter("search", event.target.value)
-            }
+            onChange={(event) => updateFilter("search", event.target.value)}
             placeholder="Search experiences..."
             aria-label="Search experiences"
             className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#203b2a] outline-none placeholder:text-gray-400 focus:ring-0"
@@ -1023,65 +988,59 @@ export default function ToursPage() {
           </div>
         )}
 
-        {!isLoadingResults &&
-          activeError &&
-          displayedTours.length === 0 && (
-            <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-              <h3 className="font-semibold text-red-800">
-                Unable to load experiences
-              </h3>
+        {!isLoadingResults && activeError && displayedTours.length === 0 && (
+          <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
+            <h3 className="font-semibold text-red-800">
+              Unable to load experiences
+            </h3>
 
-              <p className="mt-2 text-sm text-red-700">
-                {activeError}
-              </p>
+            <p className="mt-2 text-sm text-red-700">{activeError}</p>
 
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="mt-4 rounded-full bg-[#245b3b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#19452d]"
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="mt-4 rounded-full bg-[#245b3b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#19452d]"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!isLoadingResults && !activeError && displayedTours.length === 0 && (
+          <div className="rounded-2xl border border-gray-100 bg-[#f9faf9] px-5 py-16 text-center sm:py-20">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf2ec] text-[#245b3b]">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                className="h-6 w-6"
+                aria-hidden="true"
               >
-                Try again
-              </button>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
             </div>
-          )}
 
-        {!isLoadingResults &&
-          !activeError &&
-          displayedTours.length === 0 && (
-            <div className="rounded-2xl border border-gray-100 bg-[#f9faf9] px-5 py-16 text-center sm:py-20">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf2ec] text-[#245b3b]">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  className="h-6 w-6"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-4-4" />
-                </svg>
-              </div>
+            <h3 className="mt-4 text-lg font-semibold text-[#203b2a]">
+              No experiences found
+            </h3>
 
-              <h3 className="mt-4 text-lg font-semibold text-[#203b2a]">
-                No experiences found
-              </h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
+              {isNearbyMode
+                ? "No experiences with a saved location were found. Try normal search to explore more experiences."
+                : "Try another destination or change your filters to discover more experiences."}
+            </p>
 
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-                {isNearbyMode
-                  ? "No experiences with a saved location were found. Try normal search to explore more experiences."
-                  : "Try another destination or change your filters to discover more experiences."}
-              </p>
-
-              <button
-                type="button"
-                onClick={isNearbyMode ? clearNearbySearch : clearFilters}
-                className="mt-5 rounded-full bg-[#245b3b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#19452d]"
-              >
-                {isNearbyMode ? "Back to all experiences" : "Clear filters"}
-              </button>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={isNearbyMode ? clearNearbySearch : clearFilters}
+              className="mt-5 rounded-full bg-[#245b3b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#19452d]"
+            >
+              {isNearbyMode ? "Back to all experiences" : "Clear filters"}
+            </button>
+          </div>
+        )}
 
         {!activeError && displayedTours.length > 0 && (
           <>
@@ -1122,18 +1081,14 @@ export default function ToursPage() {
                         type="button"
                         onClick={() => handleSaveClick(tour)}
                         disabled={
-                          !initialized ||
-                          isPending ||
-                          pendingTourId !== null
+                          !initialized || isPending || pendingTourId !== null
                         }
                         aria-label={
                           isSaved ? "Remove from saved tours" : "Save tour"
                         }
                         aria-pressed={isSaved}
                         title={
-                          isSaved
-                            ? "Remove from saved tours"
-                            : "Save this tour"
+                          isSaved ? "Remove from saved tours" : "Save this tour"
                         }
                         className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-gray-600 shadow-md transition hover:scale-110 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60 sm:right-3 sm:top-3 sm:h-10 sm:w-10"
                       >
@@ -1199,13 +1154,13 @@ export default function ToursPage() {
                           : ""}
                       </p>
 
-                     {isNearbyMode &&
-  "distanceKm" in tour &&
-  typeof tour.distanceKm === "number" && (
-    <p className="mt-1 text-[10px] font-semibold text-[#477b5b] sm:text-xs">
-      {tour.distanceKm.toFixed(2)} km away
-    </p>
-  )}
+                      {isNearbyMode &&
+                        "distanceKm" in tour &&
+                        typeof tour.distanceKm === "number" && (
+                          <p className="mt-1 text-[10px] font-semibold text-[#477b5b] sm:text-xs">
+                            {tour.distanceKm.toFixed(2)} km away
+                          </p>
+                        )}
 
                       <p className="mt-2 hidden line-clamp-2 text-sm leading-5 text-gray-500 sm:block">
                         {tour.description}
@@ -1213,10 +1168,7 @@ export default function ToursPage() {
 
                       <p className="mt-2 text-xs text-[#203b2a] sm:mt-3 sm:text-sm">
                         <span className="font-bold">
-                          {formatPrice(
-                            tour.price.amount,
-                            tour.price.currency
-                          )}
+                          {formatPrice(tour.price.amount, tour.price.currency)}
                         </span>
                         <span className="text-gray-500"> / person</span>
                       </p>
@@ -1226,54 +1178,53 @@ export default function ToursPage() {
               })}
             </div>
 
-            {activePagination?.hasNextPage &&
-              (isNearbyMode || isMobile) && (
-                <div className="mt-8 flex flex-col items-center border-t border-gray-100 pt-6">
-                  <p className="mb-3 text-xs text-gray-500">
-                    Showing {displayedTours.length} of{" "}
-                    {activeTotalCount.toLocaleString("en-IN")} experiences
-                  </p>
+            {activePagination?.hasNextPage && (isNearbyMode || isMobile) && (
+              <div className="mt-8 flex flex-col items-center border-t border-gray-100 pt-6">
+                <p className="mb-3 text-xs text-gray-500">
+                  Showing {displayedTours.length} of{" "}
+                  {activeTotalCount.toLocaleString("en-IN")} experiences
+                </p>
 
-                  <button
-                    type="button"
-                    disabled={isLoadingResults}
-                    onClick={handleLoadMore}
-                    className="flex h-11 min-w-40 items-center justify-center gap-2 rounded-full border border-[#245b3b] px-6 text-sm font-semibold text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isLoadingResults ? (
-                      <>
-                        <svg
-                          className="h-4 w-4 animate-spin"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <circle
-                            cx="12"
-                            cy="12"
-                            r="9"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            className="opacity-25"
-                          />
-                          <path
-                            d="M21 12a9 9 0 0 0-9-9"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        Loading...
-                      </>
-                    ) : (
-                      <>
-                        Load More
-                        <ChevronRight size={16} />
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
+                <button
+                  type="button"
+                  disabled={isLoadingResults}
+                  onClick={handleLoadMore}
+                  className="flex h-11 min-w-40 items-center justify-center gap-2 rounded-full border border-[#245b3b] px-6 text-sm font-semibold text-[#245b3b] transition hover:bg-[#edf5ef] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isLoadingResults ? (
+                    <>
+                      <svg
+                        className="h-4 w-4 animate-spin"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="9"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          className="opacity-25"
+                        />
+                        <path
+                          d="M21 12a9 9 0 0 0-9-9"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      Load More
+                      <ChevronRight size={16} />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
 
             {!isNearbyMode &&
               !isMobile &&
@@ -1365,9 +1316,7 @@ export default function ToursPage() {
                     <button
                       type="button"
                       disabled={!pagination.hasNextPage || isLoadingTours}
-                      onClick={() =>
-                        setPage((current) => current + 1)
-                      }
+                      onClick={() => setPage((current) => current + 1)}
                       aria-label="Next page"
                       className="inline-flex h-10 items-center justify-center gap-2 px-2 text-gray-600 transition hover:text-[#245b3b] disabled:cursor-not-allowed disabled:opacity-30"
                     >
@@ -1476,8 +1425,8 @@ export default function ToursPage() {
 
                 <p className="mt-2 text-sm leading-6 text-gray-500">
                   Only registered travelers can save experiences to their
-                  wishlist. This feature is not available for operator or
-                  admin accounts.
+                  wishlist. This feature is not available for operator or admin
+                  accounts.
                 </p>
 
                 <button

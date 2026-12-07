@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -8,16 +7,10 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import * as yup from "yup";
 
-import {
-  registerSchema,
-  type RegisterFormValues,
-} from "@/lib/validation";
+import { registerSchema, type RegisterFormValues } from "@/lib/validation";
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import {
-  clearAuthError,
-  registerUser,
-} from "@/redux/slices/authSlice";
+import { clearAuthError, registerUser } from "@/redux/slices/authSlice";
 
 const travelImage =
   "https://images.unsplash.com/photo-1780314332097-fa770b33ed7f?auto=format&fit=crop&fm=jpg&q=80&w=1400";
@@ -58,13 +51,8 @@ export default function RegisterPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
-  const {
-    user,
-    isAuthenticated,
-    initialized,
-    registerLoading,
-    error,
-  } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, initialized, registerLoading, error } =
+    useAppSelector((state) => state.auth);
 
   const [mounted, setMounted] = useState(false);
 
@@ -129,7 +117,7 @@ export default function RegisterPage() {
           name: validatedData.name,
           email: validatedData.email,
           password: validatedData.password,
-        })
+        }),
       ).unwrap();
 
       // Registration also logs the traveler in.
@@ -161,9 +149,7 @@ export default function RegisterPage() {
   if (!mounted || !initialized || isAuthenticated) {
     return (
       <main className="flex min-h-[calc(100dvh-72px)] items-center justify-center bg-[#f7f9f7]">
-        <p className="text-sm text-gray-500">
-          Loading...
-        </p>
+        <p className="text-sm text-gray-500">Loading...</p>
       </main>
     );
   }
@@ -204,9 +190,7 @@ export default function RegisterPage() {
                   onChange={handleChange}
                   placeholder="Enter your full name"
                   aria-invalid={!!fieldErrors.name}
-                  aria-describedby={
-                    fieldErrors.name ? "name-error" : undefined
-                  }
+                  aria-describedby={fieldErrors.name ? "name-error" : undefined}
                   className={inputClass(!!fieldErrors.name)}
                 />
 
@@ -281,9 +265,7 @@ export default function RegisterPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowPassword((previous) => !previous)
-                    }
+                    onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
@@ -329,7 +311,7 @@ export default function RegisterPage() {
                         : undefined
                     }
                     className={`${inputClass(
-                      !!fieldErrors.confirmPassword
+                      !!fieldErrors.confirmPassword,
                     )} pr-16`}
                   />
 

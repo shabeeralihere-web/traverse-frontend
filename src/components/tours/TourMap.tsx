@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -59,10 +58,7 @@ function MapClickHandler({
   return null;
 }
 
-export default function TourMap({
-  position,
-  onPositionChange,
-}: TourMapProps) {
+export default function TourMap({ position, onPositionChange }: TourMapProps) {
   const center: LatLngExpression = position;
 
   return (

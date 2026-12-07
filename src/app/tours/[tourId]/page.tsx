@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -38,7 +37,7 @@ async function getTour(tourId: string): Promise<Tour | null> {
   try {
     const response = await fetch(
       `${apiUrl}/api/tours/${encodeURIComponent(tourId)}`,
-      { cache: "no-store" }
+      { cache: "no-store" },
     );
 
     if (!response.ok) {
@@ -68,8 +67,7 @@ export async function generateMetadata({
 
   const title = `${tour.title} | Traverse`;
   const description =
-    tour.description?.slice(0, 160) ||
-    `Explore ${tour.title} with Traverse.`;
+    tour.description?.slice(0, 160) || `Explore ${tour.title} with Traverse.`;
 
   const image = tour.photos?.[0]?.url;
   const pageUrl = `${frontendUrl}/tours/${tourId}`;

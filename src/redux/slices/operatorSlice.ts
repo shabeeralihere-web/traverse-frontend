@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -61,59 +60,53 @@ export const registerOperator = createAsyncThunk<
   OperatorRegistrationResponse,
   OperatorRegisterFormValues,
   { rejectValue: string }
->(
-  "operator/register",
-  async (formData, { rejectWithValue }) => {
-    try {
-      const response = await api.post<OperatorRegistrationResponse>(
-        "/api/operators/register",
-        formData
-      );
+>("operator/register", async (formData, { rejectWithValue }) => {
+  try {
+    const response = await api.post<OperatorRegistrationResponse>(
+      "/api/operators/register",
+      formData,
+    );
 
-      return response.data;
-    } catch (error) {
-      const axiosError = error as AxiosError<ApiError>;
+    return response.data;
+  } catch (error) {
+    const axiosError = error as AxiosError<ApiError>;
 
-      return rejectWithValue(
-        axiosError.response?.data?.message ||
-          "Operator registration failed. Please try again."
-      );
-    }
+    return rejectWithValue(
+      axiosError.response?.data?.message ||
+        "Operator registration failed. Please try again.",
+    );
   }
-);
+});
 
 // Fetch the logged-in user's operator application
 export const getMyOperatorApplication = createAsyncThunk<
   MyApplicationResponse,
   void,
   { rejectValue: string }
->(
-  "operator/getMyApplication",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<MyApplicationResponse>(
-        "/api/operators/my-application"
-      );
+>("operator/getMyApplication", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<MyApplicationResponse>(
+      "/api/operators/my-application",
+    );
 
-      return response.data;
-    } catch (error) {
-      const axiosError = error as AxiosError<ApiError>;
+    return response.data;
+  } catch (error) {
+    const axiosError = error as AxiosError<ApiError>;
 
-      // A normal traveler may not have an operator application.
-      if (axiosError.response?.status === 404) {
-        return {
-          success: true,
-          application: null,
-        };
-      }
-
-      return rejectWithValue(
-        axiosError.response?.data?.message ||
-          "Failed to load your operator application."
-      );
+    // A normal traveler may not have an operator application.
+    if (axiosError.response?.status === 404) {
+      return {
+        success: true,
+        application: null,
+      };
     }
+
+    return rejectWithValue(
+      axiosError.response?.data?.message ||
+        "Failed to load your operator application.",
+    );
   }
-);
+});
 
 const operatorSlice = createSlice({
   name: "operator",
@@ -152,8 +145,7 @@ const operatorSlice = createSlice({
       })
       .addCase(registerOperator.rejected, (state, action) => {
         state.isLoading = false;
-        state.error =
-          action.payload || "Operator registration failed.";
+        state.error = action.payload || "Operator registration failed.";
       })
 
       // Fetch operator application

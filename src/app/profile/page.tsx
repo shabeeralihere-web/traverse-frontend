@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -18,33 +17,21 @@ import {
 
 import { ArrowLeft } from "lucide-react";
 
-import {
-  logoutUser,
-} from "@/redux/slices/authSlice";
+import { logoutUser } from "@/redux/slices/authSlice";
 
-import {
-  clearMyOperatorApplication,
-} from "@/redux/slices/operatorSlice";
+import { clearMyOperatorApplication } from "@/redux/slices/operatorSlice";
 
 export default function ProfilePage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const {
-    user,
-    isAuthenticated,
-    initialized,
-    logoutLoading,
-  } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, initialized, logoutLoading } = useAppSelector(
+    (state) => state.auth,
+  );
 
-  const {
-    profile,
-    isLoading,
-    isUpdating,
-    isUploadingPhoto,
-    error,
-  } = useAppSelector((state) => state.profile);
+  const { profile, isLoading, isUpdating, isUploadingPhoto, error } =
+    useAppSelector((state) => state.profile);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -98,8 +85,7 @@ export default function ProfilePage() {
     .join("")
     .toUpperCase();
 
-  const roleLabel =
-    displayRole.charAt(0).toUpperCase() + displayRole.slice(1);
+  const roleLabel = displayRole.charAt(0).toUpperCase() + displayRole.slice(1);
 
   const dashboardLinks = [
     ...(displayRole === "traveler"
@@ -169,9 +155,7 @@ export default function ProfilePage() {
     setIsEditing(false);
   };
 
-  const handlePhotoSelection = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handlePhotoSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -180,11 +164,7 @@ export default function ProfilePage() {
     setSuccessMessage("");
     dispatch(clearProfileError());
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
       setFormError("Please select a JPEG, PNG or WebP image.");
@@ -221,16 +201,12 @@ export default function ProfilePage() {
       setSuccessMessage("Profile photo updated successfully.");
     } catch (err) {
       setFormError(
-        typeof err === "string"
-          ? err
-          : "Unable to upload your profile photo."
+        typeof err === "string" ? err : "Unable to upload your profile photo.",
       );
     }
   };
 
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     setSuccessMessage("");
@@ -262,16 +238,14 @@ export default function ProfilePage() {
           name: name.trim(),
           phone: phone.trim(),
           bio: bio.trim(),
-        })
+        }),
       ).unwrap();
 
       setIsEditing(false);
       setSuccessMessage("Your profile has been updated successfully.");
     } catch (err) {
       setFormError(
-        typeof err === "string"
-          ? err
-          : "Unable to update your profile."
+        typeof err === "string" ? err : "Unable to update your profile.",
       );
     }
   };
@@ -296,9 +270,7 @@ export default function ProfilePage() {
   if (!initialized) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f9f6]">
-        <p className="text-sm text-gray-500">
-          Checking your account...
-        </p>
+        <p className="text-sm text-gray-500">Checking your account...</p>
       </main>
     );
   }
@@ -311,9 +283,7 @@ export default function ProfilePage() {
             ♙
           </div>
 
-          <h1 className="text-2xl font-semibold text-gray-900">
-            Your profile
-          </h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Your profile</h1>
 
           <p className="mt-2 text-sm leading-6 text-gray-500">
             Please sign in to view and manage your Traverse account.
@@ -330,21 +300,20 @@ export default function ProfilePage() {
     );
   }
 
-  const photoSource =
-    previewUrl || currentProfile?.profilePhoto || "";
+  const photoSource = previewUrl || currentProfile?.profilePhoto || "";
 
   return (
     <main className="min-h-screen bg-[#f7f9f6] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Page Heading */}
         <div className="mb-8">
-        <Link
-  href="/tours"
-  className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-green-700"
->
-  <ArrowLeft size={17} strokeWidth={1.8} />
-  Back to tours
-</Link>
+          <Link
+            href="/tours"
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-green-700"
+          >
+            <ArrowLeft size={17} strokeWidth={1.8} />
+            Back to tours
+          </Link>
           <div className="mt-5">
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-green-700">
               Your account
@@ -387,9 +356,7 @@ export default function ProfilePage() {
 
         {isLoading && !currentProfile ? (
           <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center">
-            <p className="text-sm text-gray-500">
-              Loading your profile...
-            </p>
+            <p className="text-sm text-gray-500">Loading your profile...</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -460,9 +427,7 @@ export default function ProfilePage() {
                             disabled={isUploadingPhoto}
                             className="flex-1 rounded-lg bg-green-700 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-green-800 disabled:opacity-60"
                           >
-                            {isUploadingPhoto
-                              ? "Uploading..."
-                              : "Upload photo"}
+                            {isUploadingPhoto ? "Uploading..." : "Upload photo"}
                           </button>
 
                           <button
@@ -491,9 +456,7 @@ export default function ProfilePage() {
 
                   <div className="mt-5 border-t border-gray-100 pt-4">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-500">
-                        Account status
-                      </span>
+                      <span className="text-gray-500">Account status</span>
 
                       <span
                         className={`font-semibold ${
@@ -514,13 +477,11 @@ export default function ProfilePage() {
 
                     {currentProfile?.createdAt && (
                       <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-                        <span className="text-gray-500">
-                          Member since
-                        </span>
+                        <span className="text-gray-500">Member since</span>
 
                         <span className="text-right font-medium text-gray-800">
                           {new Date(
-                            currentProfile.createdAt
+                            currentProfile.createdAt,
                           ).toLocaleDateString("en-IN", {
                             month: "short",
                             year: "numeric",
@@ -609,7 +570,6 @@ export default function ProfilePage() {
                       strokeLinecap="round"
                     />
                   </svg>
-
                   Log out
                 </button>
               </section>
@@ -838,8 +798,8 @@ export default function ProfilePage() {
                   id="logout-description"
                   className="mx-auto mt-2 max-w-[300px] text-sm leading-6 text-gray-500"
                 >
-                  Are you sure you want to log out of your account? You can
-                  sign back in anytime.
+                  Are you sure you want to log out of your account? You can sign
+                  back in anytime.
                 </p>
               </div>
 

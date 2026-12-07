@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -16,14 +15,12 @@ export default function OperatorApplicationStatusPage() {
   const dispatch = useAppDispatch();
 
   const { initialized, isAuthenticated } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
-  const {
-    myApplication,
-    isLoadingApplication,
-    error,
-  } = useAppSelector((state) => state.operator);
+  const { myApplication, isLoadingApplication, error } = useAppSelector(
+    (state) => state.operator,
+  );
 
   // Check authentication and fetch the application
   useEffect(() => {
@@ -65,9 +62,7 @@ export default function OperatorApplicationStatusPage() {
             Application not found
           </h1>
 
-          <p className="mt-3 text-gray-600">
-            {error}
-          </p>
+          <p className="mt-3 text-gray-600">{error}</p>
 
           <button
             onClick={() => dispatch(getMyOperatorApplication())}
@@ -95,13 +90,9 @@ export default function OperatorApplicationStatusPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-3xl">
-
         {/* Page heading */}
         <div className="mb-8">
-          <Link
-            href="/"
-            className="text-sm text-gray-500 hover:text-black"
-          >
+          <Link href="/" className="text-sm text-gray-500 hover:text-black">
             ← Back to home
           </Link>
 
@@ -116,7 +107,6 @@ export default function OperatorApplicationStatusPage() {
 
         {/* Application status */}
         <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-gray-900">
               Application status
@@ -143,9 +133,9 @@ export default function OperatorApplicationStatusPage() {
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-yellow-800">
-                Your operator application has been submitted successfully.
-                Our admin team will review your business details.
-                You will be able to manage tours after approval.
+                Your operator application has been submitted successfully. Our
+                admin team will review your business details. You will be able
+                to manage tours after approval.
               </p>
             </div>
           )}
@@ -157,8 +147,8 @@ export default function OperatorApplicationStatusPage() {
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-green-800">
-                Your account is now approved as a tour operator.
-                You can start managing your business and tours.
+                Your account is now approved as a tour operator. You can start
+                managing your business and tours.
               </p>
             </div>
           )}
@@ -170,8 +160,8 @@ export default function OperatorApplicationStatusPage() {
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-red-800">
-                Your application could not be approved at this time.
-                Please review the reason below.
+                Your application could not be approved at this time. Please
+                review the reason below.
               </p>
 
               {myApplication.rejectionReason && (
@@ -189,19 +179,14 @@ export default function OperatorApplicationStatusPage() {
           )}
 
           <div className="mt-6 border-t border-gray-200 pt-6">
-            <p className="text-sm text-gray-500">
-              Submitted on
-            </p>
+            <p className="text-sm text-gray-500">Submitted on</p>
 
             <p className="mt-1 font-medium text-gray-900">
-              {new Date(myApplication.createdAt).toLocaleDateString(
-                "en-IN",
-                {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                }
-              )}
+              {new Date(myApplication.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
             </p>
           </div>
         </section>
@@ -213,7 +198,6 @@ export default function OperatorApplicationStatusPage() {
           </h2>
 
           <div className="mt-6 space-y-5">
-
             <div>
               <p className="text-sm text-gray-500">Business name</p>
               <p className="mt-1 font-medium text-gray-900">
@@ -247,9 +231,7 @@ export default function OperatorApplicationStatusPage() {
                   {myApplication.website}
                 </a>
               ) : (
-                <p className="mt-1 text-gray-500">
-                  Not provided
-                </p>
+                <p className="mt-1 text-gray-500">Not provided</p>
               )}
             </div>
 
@@ -268,7 +250,6 @@ export default function OperatorApplicationStatusPage() {
                   .join(", ")}
               </p>
             </div>
-
           </div>
         </section>
 
@@ -294,7 +275,6 @@ export default function OperatorApplicationStatusPage() {
             </div>
           </div>
         </section>
-
       </div>
     </main>
   );

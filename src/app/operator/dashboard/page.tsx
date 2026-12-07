@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -38,7 +37,7 @@ export default function OperatorDashboardPage() {
   const router = useRouter();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   useEffect(() => {
@@ -59,17 +58,10 @@ export default function OperatorDashboardPage() {
     }
   }, [initialized, isAuthenticated, user, router]);
 
-  if (
-    !initialized ||
-    !isAuthenticated ||
-    !user ||
-    user.role !== "operator"
-  ) {
+  if (!initialized || !isAuthenticated || !user || user.role !== "operator") {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-gray-500">
-          Loading dashboard...
-        </p>
+        <p className="text-sm text-gray-500">Loading dashboard...</p>
       </main>
     );
   }
@@ -96,17 +88,13 @@ export default function OperatorDashboardPage() {
         {/* Operator Account Information */}
 
         <div className="mb-8 rounded-xl border border-gray-200 bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Operator account
-          </p>
+          <p className="text-sm text-gray-500">Operator account</p>
 
           <h2 className="mt-1 text-xl font-semibold text-gray-900">
             {user.name}
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
-            {user.email}
-          </p>
+          <p className="mt-1 text-sm text-gray-500">{user.email}</p>
 
           <p className="mt-3 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
             Operator Account

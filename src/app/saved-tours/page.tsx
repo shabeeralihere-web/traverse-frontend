@@ -1,15 +1,9 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Heart,
-  MapPin,
-  LockKeyhole,
-} from "lucide-react";
+import { ArrowLeft, Heart, MapPin, LockKeyhole } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 
@@ -24,15 +18,12 @@ export default function SavedToursPage() {
   const dispatch = useAppDispatch();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
-  const {
-    savedTours,
-    isLoading,
-    isRemoving,
-    error,
-  } = useAppSelector((state) => state.savedTours);
+  const { savedTours, isLoading, isRemoving, error } = useAppSelector(
+    (state) => state.savedTours,
+  );
 
   const [removingTourId, setRemovingTourId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -61,7 +52,7 @@ export default function SavedToursPage() {
       setRemoveError(
         typeof err === "string"
           ? err
-          : "Unable to remove this tour. Please try again."
+          : "Unable to remove this tour. Please try again.",
       );
     } finally {
       setRemovingTourId(null);
@@ -99,10 +90,7 @@ export default function SavedToursPage() {
 
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="overflow-hidden rounded-2xl bg-white"
-              >
+              <div key={item} className="overflow-hidden rounded-2xl bg-white">
                 <div className="h-52 bg-gray-200" />
                 <div className="space-y-3 p-5">
                   <div className="h-4 w-3/4 rounded bg-gray-200" />
@@ -149,13 +137,13 @@ export default function SavedToursPage() {
             </Link>
           </div>
 
-    <Link
-  href="/tours"
-  className="inline-flex items-center gap-2.5 text-sm font-semibold text-gray-600 transition-colors hover:text-[#245b3b]"
->
-  <ArrowLeft size={21} strokeWidth={2.8} />
-  Back to tours
-</Link>
+          <Link
+            href="/tours"
+            className="inline-flex items-center gap-2.5 text-sm font-semibold text-gray-600 transition-colors hover:text-[#245b3b]"
+          >
+            <ArrowLeft size={21} strokeWidth={2.8} />
+            Back to tours
+          </Link>
         </div>
       </main>
     );
@@ -210,8 +198,8 @@ export default function SavedToursPage() {
           </h1>
 
           <p className="mt-3 max-w-xl text-sm leading-6 text-gray-500 sm:text-base">
-            Keep the experiences you love in one place. Revisit your
-            favourites whenever you are ready for your next adventure.
+            Keep the experiences you love in one place. Revisit your favourites
+            whenever you are ready for your next adventure.
           </p>
         </section>
 
@@ -267,8 +255,8 @@ export default function SavedToursPage() {
 
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-gray-500 sm:text-base">
               Found something exciting? Tap the heart on any tour to save it
-              here. Your favourite places and experiences will be ready when
-              you are.
+              here. Your favourite places and experiences will be ready when you
+              are.
             </p>
 
             <Link
@@ -372,9 +360,7 @@ export default function SavedToursPage() {
 
                       <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
                         <div>
-                          <p className="text-xs text-gray-500">
-                            Starting from
-                          </p>
+                          <p className="text-xs text-gray-500">Starting from</p>
 
                           <p className="mt-1 text-lg font-bold text-[#245b3b]">
                             {formatPrice(tour)}

@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -84,10 +83,7 @@ const initialState: PaymentState = {
 
 // HELPER
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   const axiosError = error as AxiosError<ApiError>;
 
   return axiosError.response?.data?.message || fallback;
@@ -99,26 +95,20 @@ export const createPaymentOrder = createAsyncThunk<
   CreateOrderResponse,
   CreatePaymentOrderData,
   { rejectValue: string }
->(
-  "payment/createPaymentOrder",
-  async ({ bookingId }, { rejectWithValue }) => {
-    try {
-      const response = await api.post<CreateOrderResponse>(
-        "/api/payments/create-order",
-        { bookingId }
-      );
+>("payment/createPaymentOrder", async ({ bookingId }, { rejectWithValue }) => {
+  try {
+    const response = await api.post<CreateOrderResponse>(
+      "/api/payments/create-order",
+      { bookingId },
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to create payment order."
-        )
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to create payment order."),
+    );
   }
-);
+});
 
 // 2. VERIFY RAZORPAY PAYMENT
 
@@ -126,27 +116,18 @@ export const verifyPayment = createAsyncThunk<
   PaymentVerificationResponse,
   RazorpayVerificationData,
   { rejectValue: string }
->(
-  "payment/verifyPayment",
-  async (paymentData, { rejectWithValue }) => {
-    try {
-      const response =
-        await api.post<PaymentVerificationResponse>(
-          "/api/payments/verify",
-          paymentData
-        );
+>("payment/verifyPayment", async (paymentData, { rejectWithValue }) => {
+  try {
+    const response = await api.post<PaymentVerificationResponse>(
+      "/api/payments/verify",
+      paymentData,
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to verify payment."
-        )
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Unable to verify payment."));
   }
-);
+});
 
 // SLICE
 
@@ -192,8 +173,7 @@ const paymentSlice = createSlice({
       })
       .addCase(createPaymentOrder.rejected, (state, action) => {
         state.isCreatingOrder = false;
-        state.error =
-          action.payload || "Unable to create payment order.";
+        state.error = action.payload || "Unable to create payment order.";
       })
 
       // VERIFY PAYMENT
@@ -210,18 +190,14 @@ const paymentSlice = createSlice({
       })
       .addCase(verifyPayment.rejected, (state, action) => {
         state.isVerifyingPayment = false;
-        state.error =
-          action.payload || "Unable to verify payment.";
+        state.error = action.payload || "Unable to verify payment.";
       });
   },
 });
 
 // EXPORT ACTIONS
 
-export const {
-  clearPaymentState,
-  clearPaymentMessages,
-  clearPaymentOrder,
-} = paymentSlice.actions;
+export const { clearPaymentState, clearPaymentMessages, clearPaymentOrder } =
+  paymentSlice.actions;
 
 export default paymentSlice.reducer;

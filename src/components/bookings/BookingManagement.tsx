@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -14,10 +13,7 @@ import {
   clearBookingActionMessages,
 } from "@/redux/slices/bookingSlice";
 
-import type {
-  Booking,
-  BookingStatus,
-} from "@/redux/slices/bookingSlice";
+import type { Booking, BookingStatus } from "@/redux/slices/bookingSlice";
 
 type BookingManagementProps = {
   role: "admin" | "operator";
@@ -58,20 +54,14 @@ function getTraveler(booking: Booking) {
   };
 }
 
-function formatDestination(
-  destination?: {
-    country?: string;
-    state?: string;
-    city?: string;
-  }
-) {
+function formatDestination(destination?: {
+  country?: string;
+  state?: string;
+  city?: string;
+}) {
   if (!destination) return "";
 
-  return [
-    destination.city,
-    destination.state,
-    destination.country,
-  ]
+  return [destination.city, destination.state, destination.country]
     .filter(Boolean)
     .join(", ");
 }
@@ -91,10 +81,7 @@ function getTour(booking: Booking) {
 }
 
 function getAvailability(booking: Booking) {
-  if (
-    !booking.availability ||
-    typeof booking.availability === "string"
-  ) {
+  if (!booking.availability || typeof booking.availability === "string") {
     return null;
   }
 
@@ -130,9 +117,7 @@ function toDateTimeLocal(value?: string) {
 
   const timezoneOffset = date.getTimezoneOffset() * 60000;
 
-  return new Date(date.getTime() - timezoneOffset)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 16);
 }
 
 function formatPrice(amount: number, currency: string) {
@@ -147,11 +132,7 @@ function formatPrice(amount: number, currency: string) {
   }
 }
 
-function StatusBadge({
-  status,
-}: {
-  status: BookingStatus;
-}) {
+function StatusBadge({ status }: { status: BookingStatus }) {
   const styles: Record<BookingStatus, string> = {
     pending: "bg-amber-50 text-amber-700 border-amber-200",
     pending_approval: "bg-orange-50 text-orange-700 border-orange-200",
@@ -173,11 +154,7 @@ function StatusBadge({
   );
 }
 
-function PaymentBadge({
-  status,
-}: {
-  status: Booking["paymentStatus"];
-}) {
+function PaymentBadge({ status }: { status: Booking["paymentStatus"] }) {
   const styles: Record<Booking["paymentStatus"], string> = {
     pending: "bg-yellow-50 text-yellow-700",
     paid: "bg-green-50 text-green-700",
@@ -195,9 +172,7 @@ function PaymentBadge({
   );
 }
 
-export default function BookingManagement({
-  role,
-}: BookingManagementProps) {
+export default function BookingManagement({ role }: BookingManagementProps) {
   const dispatch = useAppDispatch();
 
   const {
@@ -212,17 +187,15 @@ export default function BookingManagement({
   const bookings = managedBookings || [];
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | BookingStatus
-  >("all");
-
-  const [processingId, setProcessingId] = useState<string | null>(
-    null
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>(
+    "all",
   );
 
-  const [approvalBookingId, setApprovalBookingId] = useState<
-    string | null
-  >(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const [approvalBookingId, setApprovalBookingId] = useState<string | null>(
+    null,
+  );
 
   const [approvalStartTime, setApprovalStartTime] = useState("");
   const [approvalEndTime, setApprovalEndTime] = useState("");
@@ -265,8 +238,7 @@ export default function BookingManagement({
         booking._id.toLowerCase().includes(searchValue);
 
       const matchesStatus =
-        statusFilter === "all" ||
-        booking.status === statusFilter;
+        statusFilter === "all" || booking.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -276,18 +248,16 @@ export default function BookingManagement({
 
   const awaitingReviewCount = bookings.filter(
     (booking) =>
-      booking.status === "pending_approval" ||
-      booking.status === "pending"
+      booking.status === "pending_approval" || booking.status === "pending",
   ).length;
 
   const confirmedCount = bookings.filter(
-    (booking) => booking.status === "confirmed"
+    (booking) => booking.status === "confirmed",
   ).length;
 
   const totalParticipants = bookings.reduce(
-    (total, booking) =>
-      total + (Number(booking.participants) || 0),
-    0
+    (total, booking) => total + (Number(booking.participants) || 0),
+    0,
   );
 
   // REFRESH
@@ -305,19 +275,13 @@ export default function BookingManagement({
   function openApprovalForm(booking: Booking) {
     setApprovalBookingId(booking._id);
 
-    setApprovalStartTime(
-      toDateTimeLocal(booking.requestedStartTime)
-    );
+    setApprovalStartTime(toDateTimeLocal(booking.requestedStartTime));
 
-    setApprovalEndTime(
-      toDateTimeLocal(booking.requestedEndTime)
-    );
+    setApprovalEndTime(toDateTimeLocal(booking.requestedEndTime));
 
     setApprovalCapacity(String(booking.participants || 1));
 
-    setApprovalPrice(
-      String(booking.pricePerParticipant || "")
-    );
+    setApprovalPrice(String(booking.pricePerParticipant || ""));
 
     setApprovalReason("");
     dispatch(clearBookingActionMessages());
@@ -361,15 +325,12 @@ export default function BookingManagement({
       capacity > 500
     ) {
       alert(
-        `Capacity must be a whole number between ${booking.participants} and 500.`
+        `Capacity must be a whole number between ${booking.participants} and 500.`,
       );
       return;
     }
 
-    if (
-      !Number.isFinite(pricePerParticipant) ||
-      pricePerParticipant <= 0
-    ) {
+    if (!Number.isFinite(pricePerParticipant) || pricePerParticipant <= 0) {
       alert("Price per participant must be greater than zero.");
       return;
     }
@@ -391,7 +352,7 @@ export default function BookingManagement({
           capacity,
           pricePerParticipant,
           reason: approvalReason.trim(),
-        })
+        }),
       ).unwrap();
 
       closeApprovalForm();
@@ -406,7 +367,7 @@ export default function BookingManagement({
 
   async function handleDeclineBooking(bookingId: string) {
     const confirmed = window.confirm(
-      "Are you sure you want to decline this booking request?"
+      "Are you sure you want to decline this booking request?",
     );
 
     if (!confirmed) return;
@@ -429,15 +390,12 @@ export default function BookingManagement({
 
   return (
     <div className="space-y-6">
-
       {/* PAGE HEADING */}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-green-700">
-            {role === "admin"
-              ? "Admin dashboard"
-              : "Operator dashboard"}
+            {role === "admin" ? "Admin dashboard" : "Operator dashboard"}
           </p>
 
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
@@ -457,9 +415,7 @@ export default function BookingManagement({
           disabled={managedBookingsLoading}
           className="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {managedBookingsLoading
-            ? "Refreshing..."
-            : "Refresh bookings"}
+          {managedBookingsLoading ? "Refreshing..." : "Refresh bookings"}
         </button>
       </div>
 
@@ -525,17 +481,13 @@ export default function BookingManagement({
               id="booking-status"
               value={statusFilter}
               onChange={(event) =>
-                setStatusFilter(
-                  event.target.value as "all" | BookingStatus
-                )
+                setStatusFilter(event.target.value as "all" | BookingStatus)
               }
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
             >
               {statusOptions.map((status) => (
                 <option key={status} value={status}>
-                  {status === "all"
-                    ? "All statuses"
-                    : formatStatus(status)}
+                  {status === "all" ? "All statuses" : formatStatus(status)}
                 </option>
               ))}
             </select>
@@ -567,9 +519,7 @@ export default function BookingManagement({
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Bookings
-          </h2>
+          <h2 className="text-lg font-semibold text-gray-900">Bookings</h2>
 
           <span className="text-sm text-gray-500">
             {filteredBookings.length} result
@@ -581,9 +531,7 @@ export default function BookingManagement({
           <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-green-100 border-t-green-700" />
 
-            <p className="mt-3 text-sm text-gray-500">
-              Loading bookings...
-            </p>
+            <p className="mt-3 text-sm text-gray-500">Loading bookings...</p>
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="rounded-xl border border-dashed border-gray-300 bg-white px-5 py-12 text-center">
@@ -608,21 +556,17 @@ export default function BookingManagement({
               const tour = getTour(booking);
               const availability = getAvailability(booking);
 
-              const isProcessing =
-                processingId === booking._id;
+              const isProcessing = processingId === booking._id;
 
-              const isCustom =
-                booking.bookingType === "custom";
+              const isCustom = booking.bookingType === "custom";
 
-              const needsApproval =
-                booking.status === "pending_approval";
+              const needsApproval = booking.status === "pending_approval";
 
               const canDecline =
                 booking.status === "pending_approval" ||
                 booking.status === "pending";
 
-              const isApprovalOpen =
-                approvalBookingId === booking._id;
+              const isApprovalOpen = approvalBookingId === booking._id;
 
               return (
                 <article
@@ -630,7 +574,6 @@ export default function BookingManagement({
                   className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-gray-300 sm:p-5"
                 >
                   <div className="flex flex-col gap-4">
-
                     {/* STATUS AND BOOKING ID */}
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -696,9 +639,7 @@ export default function BookingManagement({
                       <InfoItem
                         label="Participants"
                         value={`${booking.participants || 0} ${
-                          booking.participants === 1
-                            ? "person"
-                            : "people"
+                          booking.participants === 1 ? "person" : "people"
                         }`}
                       />
 
@@ -706,11 +647,11 @@ export default function BookingManagement({
                         label="Total price"
                         value={formatPrice(
                           booking.totalPrice,
-                          booking.currency
+                          booking.currency,
                         )}
                         detail={`Per person: ${formatPrice(
                           booking.pricePerParticipant,
-                          booking.currency
+                          booking.currency,
                         )}`}
                       />
                     </div>
@@ -747,39 +688,36 @@ export default function BookingManagement({
 
                     {/* CANCELLATION INFORMATION */}
 
-                    {booking.status === "cancelled" &&
-                      booking.cancellation && (
-                        <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                          <p className="text-sm font-semibold text-gray-800">
-                            Cancellation information
+                    {booking.status === "cancelled" && booking.cancellation && (
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <p className="text-sm font-semibold text-gray-800">
+                          Cancellation information
+                        </p>
+
+                        {booking.cancellation.reason && (
+                          <p className="mt-1 text-sm text-gray-600">
+                            Reason: {booking.cancellation.reason}
                           </p>
+                        )}
 
-                          {booking.cancellation.reason && (
-                            <p className="mt-1 text-sm text-gray-600">
-                              Reason: {booking.cancellation.reason}
-                            </p>
-                          )}
+                        {booking.cancellation.refundAmount != null && (
+                          <p className="mt-1 text-sm text-gray-600">
+                            Refund amount:{" "}
+                            {formatPrice(
+                              booking.cancellation.refundAmount,
+                              booking.currency,
+                            )}
+                          </p>
+                        )}
 
-                          {booking.cancellation.refundAmount != null && (
-                            <p className="mt-1 text-sm text-gray-600">
-                              Refund amount:{" "}
-                              {formatPrice(
-                                booking.cancellation.refundAmount,
-                                booking.currency
-                              )}
-                            </p>
-                          )}
-
-                          {booking.cancellation.refundStatus && (
-                            <p className="mt-1 text-xs text-gray-500">
-                              Refund status:{" "}
-                              {formatStatus(
-                                booking.cancellation.refundStatus
-                              )}
-                            </p>
-                          )}
-                        </div>
-                      )}
+                        {booking.cancellation.refundStatus && (
+                          <p className="mt-1 text-xs text-gray-500">
+                            Refund status:{" "}
+                            {formatStatus(booking.cancellation.refundStatus)}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {/* BOOKING DATE */}
 
@@ -797,12 +735,8 @@ export default function BookingManagement({
                           <div className="flex flex-col gap-2 sm:flex-row">
                             <button
                               type="button"
-                              onClick={() =>
-                                openApprovalForm(booking)
-                              }
-                              disabled={
-                                isProcessing || actionLoading
-                              }
+                              onClick={() => openApprovalForm(booking)}
+                              disabled={isProcessing || actionLoading}
                               className="rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               Review and approve
@@ -810,12 +744,8 @@ export default function BookingManagement({
 
                             <button
                               type="button"
-                              onClick={() =>
-                                handleDeclineBooking(booking._id)
-                              }
-                              disabled={
-                                isProcessing || actionLoading
-                              }
+                              onClick={() => handleDeclineBooking(booking._id)}
+                              disabled={isProcessing || actionLoading}
                               className="rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               Decline request
@@ -829,9 +759,9 @@ export default function BookingManagement({
                               </h4>
 
                               <p className="mt-1 text-xs text-gray-500">
-                                Set the final departure dates, capacity
-                                and price. The traveler must accept the
-                                final policy and complete payment.
+                                Set the final departure dates, capacity and
+                                price. The traveler must accept the final policy
+                                and complete payment.
                               </p>
                             </div>
 
@@ -849,9 +779,7 @@ export default function BookingManagement({
                                   type="datetime-local"
                                   value={approvalStartTime}
                                   onChange={(event) =>
-                                    setApprovalStartTime(
-                                      event.target.value
-                                    )
+                                    setApprovalStartTime(event.target.value)
                                   }
                                   className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
                                 />
@@ -870,9 +798,7 @@ export default function BookingManagement({
                                   type="datetime-local"
                                   value={approvalEndTime}
                                   onChange={(event) =>
-                                    setApprovalEndTime(
-                                      event.target.value
-                                    )
+                                    setApprovalEndTime(event.target.value)
                                   }
                                   className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
                                 />
@@ -894,16 +820,13 @@ export default function BookingManagement({
                                   step={1}
                                   value={approvalCapacity}
                                   onChange={(event) =>
-                                    setApprovalCapacity(
-                                      event.target.value
-                                    )
+                                    setApprovalCapacity(event.target.value)
                                   }
                                   className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
                                 />
 
                                 <p className="mt-1 text-xs text-gray-500">
-                                  Minimum {booking.participants} seats
-                                  required.
+                                  Minimum {booking.participants} seats required.
                                 </p>
                               </div>
 
@@ -922,9 +845,7 @@ export default function BookingManagement({
                                   step="0.01"
                                   value={approvalPrice}
                                   onChange={(event) =>
-                                    setApprovalPrice(
-                                      event.target.value
-                                    )
+                                    setApprovalPrice(event.target.value)
                                   }
                                   className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
                                 />
@@ -945,9 +866,7 @@ export default function BookingManagement({
                                 maxLength={1000}
                                 value={approvalReason}
                                 onChange={(event) =>
-                                  setApprovalReason(
-                                    event.target.value
-                                  )
+                                  setApprovalReason(event.target.value)
                                 }
                                 placeholder="Add a note about this custom booking offer..."
                                 className="w-full resize-y rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
@@ -957,12 +876,8 @@ export default function BookingManagement({
                             <div className="flex flex-col gap-2 sm:flex-row">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleApproveBooking(booking)
-                                }
-                                disabled={
-                                  isProcessing || actionLoading
-                                }
+                                onClick={() => handleApproveBooking(booking)}
+                                disabled={isProcessing || actionLoading}
                                 className="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 {isProcessing
@@ -989,27 +904,20 @@ export default function BookingManagement({
                     {booking.status === "pending" && (
                       <div className="border-t border-gray-100 pt-4">
                         <p className="mb-3 text-xs text-gray-500">
-                          This is a legacy pending booking. It can be
-                          declined, but it cannot be manually confirmed.
+                          This is a legacy pending booking. It can be declined,
+                          but it cannot be manually confirmed.
                         </p>
 
                         <button
                           type="button"
-                          onClick={() =>
-                            handleDeclineBooking(booking._id)
-                          }
-                          disabled={
-                            isProcessing || actionLoading
-                          }
+                          onClick={() => handleDeclineBooking(booking._id)}
+                          disabled={isProcessing || actionLoading}
                           className="rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {isProcessing
-                            ? "Please wait..."
-                            : "Decline booking"}
+                          {isProcessing ? "Please wait..." : "Decline booking"}
                         </button>
                       </div>
                     )}
-
                   </div>
                 </article>
               );
@@ -1034,17 +942,13 @@ function SummaryCard({
 }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-      <p className="text-sm font-medium text-gray-500">
-        {label}
-      </p>
+      <p className="text-sm font-medium text-gray-500">{label}</p>
 
       <p className="mt-2 text-2xl font-bold text-gray-900">
         {value.toLocaleString("en-IN")}
       </p>
 
-      <p className="mt-1 text-xs text-gray-400">
-        {description}
-      </p>
+      <p className="mt-1 text-xs text-gray-400">{description}</p>
     </div>
   );
 }
@@ -1071,9 +975,7 @@ function InfoItem({
       </p>
 
       {detail && (
-        <p className="mt-1 break-words text-xs text-gray-500">
-          {detail}
-        </p>
+        <p className="mt-1 break-words text-xs text-gray-500">{detail}</p>
       )}
     </div>
   );

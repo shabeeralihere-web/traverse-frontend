@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -24,9 +23,7 @@ export interface CustomBookingData {
   specialRequirements?: string;
 }
 
-export type CreateBookingData =
-  | ScheduledBookingData
-  | CustomBookingData;
+export type CreateBookingData = ScheduledBookingData | CustomBookingData;
 
 export interface ApproveCustomBookingData {
   bookingId: string;
@@ -90,7 +87,6 @@ export interface Booking {
   availability: string | BookingAvailability | null;
 
   participants: number;
-
 
   pricePerParticipant: number;
   currency: string;
@@ -184,10 +180,7 @@ const initialState: BookingState = {
 
 // HELPER
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   const axiosError = error as AxiosError<ApiError>;
 
   return axiosError.response?.data?.message || fallback;
@@ -199,23 +192,18 @@ export const createBooking = createAsyncThunk<
   BookingResponse,
   CreateBookingData,
   { rejectValue: string }
->(
-  "booking/createBooking",
-  async (bookingData, { rejectWithValue }) => {
-    try {
-      const response = await api.post<BookingResponse>(
-        "/api/bookings",
-        bookingData
-      );
+>("booking/createBooking", async (bookingData, { rejectWithValue }) => {
+  try {
+    const response = await api.post<BookingResponse>(
+      "/api/bookings",
+      bookingData,
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Booking failed.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Booking failed."));
   }
-);
+});
 
 // GET MY BOOKINGS
 
@@ -223,22 +211,19 @@ export const getMyBookings = createAsyncThunk<
   BookingsResponse,
   void,
   { rejectValue: string }
->(
-  "booking/getMyBookings",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<BookingsResponse>(
-        "/api/bookings/my-bookings"
-      );
+>("booking/getMyBookings", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<BookingsResponse>(
+      "/api/bookings/my-bookings",
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load your bookings.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load your bookings."),
+    );
   }
-);
+});
 
 // GET OPERATOR BOOKINGS
 
@@ -246,22 +231,17 @@ export const getOperatorBookings = createAsyncThunk<
   BookingsResponse,
   void,
   { rejectValue: string }
->(
-  "booking/getOperatorBookings",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<BookingsResponse>(
-        "/api/bookings/operator"
-      );
+>("booking/getOperatorBookings", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<BookingsResponse>("/api/bookings/operator");
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load operator bookings.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load operator bookings."),
+    );
   }
-);
+});
 
 // GET ADMIN BOOKINGS
 
@@ -269,22 +249,17 @@ export const getAdminBookings = createAsyncThunk<
   BookingsResponse,
   void,
   { rejectValue: string }
->(
-  "booking/getAdminBookings",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<BookingsResponse>(
-        "/api/bookings/admin"
-      );
+>("booking/getAdminBookings", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<BookingsResponse>("/api/bookings/admin");
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load all bookings.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load all bookings."),
+    );
   }
-);
+});
 
 // ACCEPT CANCELLATION POLICY
 
@@ -298,19 +273,16 @@ export const acceptCancellationPolicy = createAsyncThunk<
     try {
       const response = await api.patch<BookingResponse>(
         `/api/bookings/${bookingId}/accept-policy`,
-        { acceptCancellationPolicy: true }
+        { acceptCancellationPolicy: true },
       );
 
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to accept the cancellation policy."
-        )
+        getErrorMessage(error, "Unable to accept the cancellation policy."),
       );
     }
-  }
+  },
 );
 
 // APPROVE CUSTOM BOOKING
@@ -321,26 +293,20 @@ export const approveCustomBooking = createAsyncThunk<
   { rejectValue: string }
 >(
   "booking/approveCustomBooking",
-  async (
-    { bookingId, ...approvalData },
-    { rejectWithValue }
-  ) => {
+  async ({ bookingId, ...approvalData }, { rejectWithValue }) => {
     try {
       const response = await api.patch<BookingResponse>(
         `/api/bookings/${bookingId}/approve-request`,
-        approvalData
+        approvalData,
       );
 
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to approve the booking request."
-        )
+        getErrorMessage(error, "Unable to approve the booking request."),
       );
     }
-  }
+  },
 );
 
 // DECLINE BOOKING
@@ -349,22 +315,19 @@ export const declineBooking = createAsyncThunk<
   BookingResponse,
   string,
   { rejectValue: string }
->(
-  "booking/declineBooking",
-  async (bookingId, { rejectWithValue }) => {
-    try {
-      const response = await api.patch<BookingResponse>(
-        `/api/bookings/${bookingId}/decline`
-      );
+>("booking/declineBooking", async (bookingId, { rejectWithValue }) => {
+  try {
+    const response = await api.patch<BookingResponse>(
+      `/api/bookings/${bookingId}/decline`,
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to decline booking.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to decline booking."),
+    );
   }
-);
+});
 
 // CANCEL BOOKING
 
@@ -372,31 +335,23 @@ export const cancelBooking = createAsyncThunk<
   BookingResponse,
   string,
   { rejectValue: string }
->(
-  "booking/cancelBooking",
-  async (bookingId, { rejectWithValue }) => {
-    try {
-      const response = await api.patch<BookingResponse>(
-        `/api/bookings/${bookingId}/cancel`
-      );
+>("booking/cancelBooking", async (bookingId, { rejectWithValue }) => {
+  try {
+    const response = await api.patch<BookingResponse>(
+      `/api/bookings/${bookingId}/cancel`,
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to cancel booking.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error, "Unable to cancel booking."));
   }
-);
+});
 
 // UPDATE A BOOKING IN AN ARRAY
 
-const replaceBooking = (
-  bookings: Booking[],
-  updatedBooking: Booking
-) => {
+const replaceBooking = (bookings: Booking[], updatedBooking: Booking) => {
   const index = bookings.findIndex(
-    (booking) => booking._id === updatedBooking._id
+    (booking) => booking._id === updatedBooking._id,
   );
 
   if (index !== -1) {
@@ -468,8 +423,7 @@ const bookingSlice = createSlice({
       })
       .addCase(getMyBookings.rejected, (state, action) => {
         state.bookingsLoading = false;
-        state.bookingsError =
-          action.payload || "Unable to load your bookings.";
+        state.bookingsError = action.payload || "Unable to load your bookings.";
       })
 
       // GET OPERATOR BOOKINGS
@@ -554,8 +508,7 @@ const bookingSlice = createSlice({
       })
       .addCase(declineBooking.rejected, (state, action) => {
         state.actionLoading = false;
-        state.actionError =
-          action.payload || "Unable to decline booking.";
+        state.actionError = action.payload || "Unable to decline booking.";
       })
 
       // CANCEL BOOKING
@@ -572,8 +525,7 @@ const bookingSlice = createSlice({
       })
       .addCase(cancelBooking.rejected, (state, action) => {
         state.actionLoading = false;
-        state.actionError =
-          action.payload || "Unable to cancel booking.";
+        state.actionError = action.payload || "Unable to cancel booking.";
       });
   },
 });

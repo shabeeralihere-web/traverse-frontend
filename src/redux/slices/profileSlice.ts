@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -46,7 +45,7 @@ export const getMyProfile = createAsyncThunk<
     return response.data.data;
   } catch (error) {
     return rejectWithValue(
-      getErrorMessage(error, "Unable to load your profile.")
+      getErrorMessage(error, "Unable to load your profile."),
     );
   }
 });
@@ -60,13 +59,13 @@ export const updateMyProfile = createAsyncThunk<
   try {
     const response = await api.patch<ApiResponse<User>>(
       "/api/profile",
-      profileData
+      profileData,
     );
 
     return response.data.data;
   } catch (error) {
     return rejectWithValue(
-      getErrorMessage(error, "Unable to update your profile.")
+      getErrorMessage(error, "Unable to update your profile."),
     );
   }
 });
@@ -84,13 +83,13 @@ export const uploadMyProfilePhoto = createAsyncThunk<
 
     const response = await api.post<ApiResponse<User>>(
       "/api/profile/photo",
-      formData
+      formData,
     );
 
     return response.data.data;
   } catch (error) {
     return rejectWithValue(
-      getErrorMessage(error, "Unable to upload your profile photo.")
+      getErrorMessage(error, "Unable to upload your profile photo."),
     );
   }
 });
@@ -151,8 +150,7 @@ const profileSlice = createSlice({
       })
       .addCase(uploadMyProfilePhoto.rejected, (state, action) => {
         state.isUploadingPhoto = false;
-        state.error =
-          action.payload || "Unable to upload your profile photo.";
+        state.error = action.payload || "Unable to upload your profile photo.";
       });
   },
 });

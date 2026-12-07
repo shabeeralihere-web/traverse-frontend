@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -44,16 +43,11 @@ export default function ManagedToursPage() {
   const router = useRouter();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
-  const {
-    myTours,
-    isLoadingMyTours,
-    isUpdatingStatus,
-    isDeletingTour,
-    error,
-  } = useAppSelector((state) => state.tours);
+  const { myTours, isLoadingMyTours, isUpdatingStatus, isDeletingTour, error } =
+    useAppSelector((state) => state.tours);
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [actionError, setActionError] = useState<string | null>(null);
@@ -72,14 +66,7 @@ export default function ManagedToursPage() {
     }
 
     dispatch(getMyTours());
-  }, [
-    initialized,
-    isAuthenticated,
-    isAdmin,
-    isOperator,
-    dispatch,
-    router,
-  ]);
+  }, [initialized, isAuthenticated, isAdmin, isOperator, dispatch, router]);
 
   const filteredTours = useMemo(() => {
     if (statusFilter === "all") return myTours;
@@ -94,13 +81,10 @@ export default function ManagedToursPage() {
       published: myTours.filter((tour) => tour.status === "published").length,
       archived: myTours.filter((tour) => tour.status === "archived").length,
     }),
-    [myTours]
+    [myTours],
   );
 
-  const handleStatusChange = async (
-    tour: Tour,
-    status: TourStatus
-  ) => {
+  const handleStatusChange = async (tour: Tour, status: TourStatus) => {
     setActionError(null);
 
     try {
@@ -108,18 +92,18 @@ export default function ManagedToursPage() {
         updateTourStatus({
           tourId: tour._id,
           status,
-        })
+        }),
       ).unwrap();
     } catch (error) {
       setActionError(
-        typeof error === "string" ? error : "Unable to update tour status."
+        typeof error === "string" ? error : "Unable to update tour status.",
       );
     }
   };
 
   const handleDelete = async (tour: Tour) => {
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${tour.title}"?`
+      `Are you sure you want to delete "${tour.title}"?`,
     );
 
     if (!confirmed) return;
@@ -130,7 +114,7 @@ export default function ManagedToursPage() {
       await dispatch(deleteTour(tour._id)).unwrap();
     } catch (error) {
       setActionError(
-        typeof error === "string" ? error : "Unable to delete tour."
+        typeof error === "string" ? error : "Unable to delete tour.",
       );
     }
   };
@@ -146,7 +130,6 @@ export default function ManagedToursPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl">
-
         {/* Page heading */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -193,22 +176,22 @@ export default function ManagedToursPage() {
 
         {/* Status filters */}
         <div className="mb-5 flex flex-wrap gap-2">
-          {(
-            ["all", "draft", "published", "archived"] as StatusFilter[]
-          ).map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              className={`rounded-full px-4 py-2 text-sm font-medium capitalize transition ${
-                statusFilter === status
-                  ? "bg-green-700 text-white"
-                  : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-100"
-              }`}
-            >
-              {status === "all" ? "All Tours" : status}
-            </button>
-          ))}
+          {(["all", "draft", "published", "archived"] as StatusFilter[]).map(
+            (status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={`rounded-full px-4 py-2 text-sm font-medium capitalize transition ${
+                  statusFilter === status
+                    ? "bg-green-700 text-white"
+                    : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                {status === "all" ? "All Tours" : status}
+              </button>
+            ),
+          )}
         </div>
 
         {/* Errors */}
@@ -290,20 +273,14 @@ export default function ManagedToursPage() {
                     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
                       <span>{formatDuration(tour.durationHours)}</span>
                       <span>
-                        {formatPrice(
-                          tour.price.amount,
-                          tour.price.currency
-                        )}
+                        {formatPrice(tour.price.amount, tour.price.currency)}
                       </span>
-                      <span className="capitalize">
-                        {tour.activityType}
-                      </span>
+                      <span className="capitalize">{tour.activityType}</span>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-
                     {/* Edit button */}
                     <Link
                       href={`${basePath}/tours/${tour._id}/edit`}
@@ -335,9 +312,7 @@ export default function ManagedToursPage() {
                       <button
                         type="button"
                         disabled={isUpdatingStatus || isDeletingTour}
-                        onClick={() =>
-                          handleStatusChange(tour, "published")
-                        }
+                        onClick={() => handleStatusChange(tour, "published")}
                         className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
                       >
                         Publish
@@ -348,9 +323,7 @@ export default function ManagedToursPage() {
                       <button
                         type="button"
                         disabled={isUpdatingStatus || isDeletingTour}
-                        onClick={() =>
-                          handleStatusChange(tour, "published")
-                        }
+                        onClick={() => handleStatusChange(tour, "published")}
                         className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
                       >
                         Republish
@@ -361,9 +334,7 @@ export default function ManagedToursPage() {
                       <button
                         type="button"
                         disabled={isUpdatingStatus || isDeletingTour}
-                        onClick={() =>
-                          handleStatusChange(tour, "archived")
-                        }
+                        onClick={() => handleStatusChange(tour, "archived")}
                         className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                       >
                         Archive

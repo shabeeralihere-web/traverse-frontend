@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -94,10 +93,7 @@ const initialState: ReviewState = {
 
 // HELPER
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   const axiosError = error as AxiosError<ApiError>;
 
   return axiosError.response?.data?.message || fallback;
@@ -109,23 +105,20 @@ export const submitReview = createAsyncThunk<
   SubmitReviewResponse,
   SubmitReviewData,
   { rejectValue: string }
->(
-  "review/submitReview",
-  async (reviewData, { rejectWithValue }) => {
-    try {
-      const response = await api.post<SubmitReviewResponse>(
-        "/api/reviews",
-        reviewData
-      );
+>("review/submitReview", async (reviewData, { rejectWithValue }) => {
+  try {
+    const response = await api.post<SubmitReviewResponse>(
+      "/api/reviews",
+      reviewData,
+    );
 
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to submit your review.")
-      );
-    }
+    return response.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to submit your review."),
+    );
   }
-);
+});
 
 // GET REVIEWS FOR A TOUR
 
@@ -141,16 +134,16 @@ export const getTourReviews = createAsyncThunk<
         `/api/reviews/tour/${tourId}`,
         {
           params: { page, limit },
-        }
+        },
       );
 
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load tour reviews.")
+        getErrorMessage(error, "Unable to load tour reviews."),
       );
     }
-  }
+  },
 );
 
 // SLICE
@@ -190,7 +183,7 @@ const reviewSlice = createSlice({
         const newReview = action.payload.data.review;
 
         const alreadyExists = state.reviews.some(
-          (review) => review._id === newReview._id
+          (review) => review._id === newReview._id,
         );
 
         if (!alreadyExists) {
@@ -198,17 +191,14 @@ const reviewSlice = createSlice({
         }
 
         if (state.tourSummary) {
-          state.tourSummary.averageRating =
-            action.payload.data.averageRating;
+          state.tourSummary.averageRating = action.payload.data.averageRating;
 
-          state.tourSummary.reviewCount =
-            action.payload.data.reviewCount;
+          state.tourSummary.reviewCount = action.payload.data.reviewCount;
         }
       })
       .addCase(submitReview.rejected, (state, action) => {
         state.submitting = false;
-        state.submitError =
-          action.payload || "Unable to submit your review.";
+        state.submitError = action.payload || "Unable to submit your review.";
       })
 
       // GET TOUR REVIEWS
@@ -224,17 +214,13 @@ const reviewSlice = createSlice({
       })
       .addCase(getTourReviews.rejected, (state, action) => {
         state.loading = false;
-        state.error =
-          action.payload || "Unable to load tour reviews.";
+        state.error = action.payload || "Unable to load tour reviews.";
       });
   },
 });
 
 // EXPORT ACTIONS
 
-export const {
-  clearReviews,
-  clearReviewMessages,
-} = reviewSlice.actions;
+export const { clearReviews, clearReviewMessages } = reviewSlice.actions;
 
 export default reviewSlice.reducer;

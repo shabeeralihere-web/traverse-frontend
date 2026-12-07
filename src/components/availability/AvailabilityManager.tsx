@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -82,26 +81,17 @@ function formatCurrency(value: number) {
   }).format(value);
 }
 
-function getTourTitle(
-  tourId: string,
-  tours: { _id: string; title: string }[]
-) {
+function getTourTitle(tourId: string, tours: { _id: string; title: string }[]) {
   return tours.find((tour) => tour._id === tourId)?.title || "Tour";
 }
 
 export default function AvailabilityManager() {
   const dispatch = useAppDispatch();
 
-  const { myTours, isLoadingMyTours } = useAppSelector(
-    (state) => state.tours
-  );
+  const { myTours, isLoadingMyTours } = useAppSelector((state) => state.tours);
 
-  const {
-    managementSlots,
-    managementLoading,
-    actionLoading,
-    error,
-  } = useAppSelector((state) => state.availability);
+  const { managementSlots, managementLoading, actionLoading, error } =
+    useAppSelector((state) => state.availability);
 
   const [search, setSearch] = useState("");
   const [tourFilter, setTourFilter] = useState("all");
@@ -120,9 +110,7 @@ export default function AvailabilityManager() {
 
   useEffect(() => {
     if (myTours.length > 0) {
-      dispatch(
-        getAllManageableAvailability(myTours.map((tour) => tour._id))
-      );
+      dispatch(getAllManageableAvailability(myTours.map((tour) => tour._id)));
     }
   }, [dispatch, myTours]);
 
@@ -133,17 +121,16 @@ export default function AvailabilityManager() {
       managementSlots.filter(
         (slot) =>
           slot.status === "scheduled" &&
-          new Date(slot.startTime).getTime() >= now
+          new Date(slot.startTime).getTime() >= now,
       ).length,
-    [managementSlots, now]
+    [managementSlots, now],
   );
 
   const pastCount = useMemo(
     () =>
-      managementSlots.filter(
-        (slot) => new Date(slot.startTime).getTime() < now
-      ).length,
-    [managementSlots, now]
+      managementSlots.filter((slot) => new Date(slot.startTime).getTime() < now)
+        .length,
+    [managementSlots, now],
   );
 
   const filteredSlots = useMemo(() => {
@@ -157,12 +144,10 @@ export default function AvailabilityManager() {
       const matchesSearch =
         !normalizedSearch || tourTitle.includes(normalizedSearch);
 
-      const matchesTour =
-        tourFilter === "all" || slot.tour === tourFilter;
+      const matchesTour = tourFilter === "all" || slot.tour === tourFilter;
 
       const matchesDate =
-        !specificDate ||
-        getLocalDateString(startDate) === specificDate;
+        !specificDate || getLocalDateString(startDate) === specificDate;
 
       const matchesTime =
         dateFilter === "all" ||
@@ -252,10 +237,7 @@ export default function AvailabilityManager() {
     const start = getLocalDateTime(form.date, form.startTime);
     const end = getLocalDateTime(form.date, form.endTime);
 
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime())
-    ) {
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       setFormError("Please enter a valid date and time.");
       return;
     }
@@ -272,19 +254,14 @@ export default function AvailabilityManager() {
 
     const capacity = Number(form.capacity);
     const price =
-      form.priceOverride.trim() === ""
-        ? null
-        : Number(form.priceOverride);
+      form.priceOverride.trim() === "" ? null : Number(form.priceOverride);
 
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
       setFormError("Capacity must be a whole number between 1 and 500.");
       return;
     }
 
-    if (
-      price !== null &&
-      (!Number.isFinite(price) || price < 0)
-    ) {
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
       setFormError("Enter a valid price or leave it empty.");
       return;
     }
@@ -302,14 +279,14 @@ export default function AvailabilityManager() {
           updateAvailability({
             id: editingId,
             data: payload,
-          })
+          }),
         ).unwrap();
       } else {
         await dispatch(
           createAvailability({
             tourId: form.tourId,
             data: payload,
-          })
+          }),
         ).unwrap();
       }
 
@@ -324,8 +301,8 @@ export default function AvailabilityManager() {
 
     const confirmed = window.confirm(
       `Cancel the departure for "${tourTitle}" on ${formatDate(
-        slot.startTime
-      )}?`
+        slot.startTime,
+      )}?`,
     );
 
     if (!confirmed) return;
@@ -360,8 +337,8 @@ export default function AvailabilityManager() {
           No manageable tours yet
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
-          Add a tour first. Once you have a tour, you can create its
-          departure dates and decide how many guests can book each session.
+          Add a tour first. Once you have a tour, you can create its departure
+          dates and decide how many guests can book each session.
         </p>
       </div>
     );
@@ -412,9 +389,7 @@ export default function AvailabilityManager() {
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
           <p className="text-sm text-gray-500">Past departures</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">
-            {pastCount}
-          </p>
+          <p className="mt-2 text-2xl font-bold text-gray-900">{pastCount}</p>
         </div>
       </div>
 
@@ -468,8 +443,7 @@ export default function AvailabilityManager() {
               </select>
               {editingId && (
                 <p className="mt-2 text-xs text-gray-500">
-                  The tour cannot be changed when editing an existing
-                  departure.
+                  The tour cannot be changed when editing an existing departure.
                 </p>
               )}
             </div>
@@ -480,8 +454,8 @@ export default function AvailabilityManager() {
                 Departure date
               </h3>
               <p className="mt-1 text-sm leading-5 text-gray-500">
-                Select the exact calendar date when guests should start
-                this tour.
+                Select the exact calendar date when guests should start this
+                tour.
               </p>
 
               <div className="mt-4 max-w-sm">
@@ -508,8 +482,8 @@ export default function AvailabilityManager() {
                 Departure timing
               </h3>
               <p className="mt-1 text-sm leading-5 text-gray-500">
-                Choose when the experience begins and when it finishes.
-                Both times apply to the date selected above.
+                Choose when the experience begins and when it finishes. Both
+                times apply to the date selected above.
               </p>
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -642,12 +616,9 @@ export default function AvailabilityManager() {
       {/* FILTERS */}
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         <div>
-          <h2 className="text-lg font-bold text-gray-900">
-            Find departures
-          </h2>
+          <h2 className="text-lg font-bold text-gray-900">Find departures</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Search and filter your sessions. All tours are included by
-            default.
+            Search and filter your sessions. All tours are included by default.
           </p>
         </div>
 
@@ -804,18 +775,11 @@ export default function AvailabilityManager() {
         ) : (
           <div className="space-y-3">
             {filteredSlots.map((slot) => {
-              const remaining = Math.max(
-                0,
-                slot.capacity - slot.bookedCount
-              );
-              const isPast =
-                new Date(slot.startTime).getTime() < Date.now();
+              const remaining = Math.max(0, slot.capacity - slot.bookedCount);
+              const isPast = new Date(slot.startTime).getTime() < Date.now();
               const percentage =
                 slot.capacity > 0
-                  ? Math.min(
-                      100,
-                      (slot.bookedCount / slot.capacity) * 100
-                    )
+                  ? Math.min(100, (slot.bookedCount / slot.capacity) * 100)
                   : 0;
 
               return (

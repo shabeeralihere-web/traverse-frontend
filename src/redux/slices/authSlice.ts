@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -69,7 +68,7 @@ export const registerUser = createAsyncThunk<
   try {
     const response = await api.post<AuthResponse>(
       "/api/auth/register",
-      userData
+      userData,
     );
 
     const user = response.data.user;
@@ -84,7 +83,7 @@ export const registerUser = createAsyncThunk<
     const axiosError = error as AxiosError<ApiError>;
 
     return rejectWithValue(
-      axiosError.response?.data?.message || "Registration failed."
+      axiosError.response?.data?.message || "Registration failed.",
     );
   }
 });
@@ -98,7 +97,7 @@ export const loginUser = createAsyncThunk<
   try {
     const response = await api.post<AuthResponse>(
       "/api/auth/login",
-      credentials
+      credentials,
     );
 
     const user = response.data.user;
@@ -113,7 +112,7 @@ export const loginUser = createAsyncThunk<
     const axiosError = error as AxiosError<ApiError>;
 
     return rejectWithValue(
-      axiosError.response?.data?.message || "Login failed."
+      axiosError.response?.data?.message || "Login failed.",
     );
   }
 });
@@ -139,27 +138,26 @@ export const getCurrentUser = createAsyncThunk<
     const axiosError = error as AxiosError<ApiError>;
 
     return rejectWithValue(
-      axiosError.response?.data?.message || "Unable to get user."
+      axiosError.response?.data?.message || "Unable to get user.",
     );
   }
 });
 
 // Logout traveler.
-export const logoutUser = createAsyncThunk<
-  void,
-  void,
-  { rejectValue: string }
->("auth/logout", async (_, { rejectWithValue }) => {
-  try {
-    await api.post("/api/auth/logout");
-  } catch (error) {
-    const axiosError = error as AxiosError<ApiError>;
+export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
+  "auth/logout",
+  async (_, { rejectWithValue }) => {
+    try {
+      await api.post("/api/auth/logout");
+    } catch (error) {
+      const axiosError = error as AxiosError<ApiError>;
 
-    return rejectWithValue(
-      axiosError.response?.data?.message || "Logout failed."
-    );
-  }
-});
+      return rejectWithValue(
+        axiosError.response?.data?.message || "Logout failed.",
+      );
+    }
+  },
+);
 
 const authSlice = createSlice({
   name: "auth",

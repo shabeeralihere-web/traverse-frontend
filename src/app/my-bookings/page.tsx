@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -42,10 +41,7 @@ import {
   clearPaymentOrder,
 } from "@/redux/slices/paymentSlice";
 
-import {
-  submitReview,
-  clearReviewMessages,
-} from "@/redux/slices/reviewSlice";
+import { submitReview, clearReviewMessages } from "@/redux/slices/reviewSlice";
 
 // TYPES
 
@@ -77,13 +73,7 @@ interface BookingWithHistory extends Booking {
   };
 }
 
-type FilterType =
-  | "all"
-  | "upcoming"
-  | "pending"
-  | "completed"
-  | "cancelled";
-
+type FilterType = "all" | "upcoming" | "pending" | "completed" | "cancelled";
 
 // HELPERS
 
@@ -93,7 +83,7 @@ function getTour(tour: Booking["tour"]): BookingTour | null {
 }
 
 function getAvailability(
-  availability: Booking["availability"]
+  availability: Booking["availability"],
 ): BookingAvailability | null {
   if (!availability || typeof availability === "string") {
     return null;
@@ -141,11 +131,7 @@ function formatStatus(value?: string | null) {
 function getBookingDate(booking: BookingWithHistory) {
   const availability = getAvailability(booking.availability);
 
-  return (
-    availability?.startTime ||
-    booking.requestedStartTime ||
-    null
-  );
+  return availability?.startTime || booking.requestedStartTime || null;
 }
 
 function getDestination(tour: BookingTour | null) {
@@ -153,11 +139,7 @@ function getDestination(tour: BookingTour | null) {
 
   if (!destination) return "";
 
-  return [
-    destination.city,
-    destination.state,
-    destination.country,
-  ]
+  return [destination.city, destination.state, destination.country]
     .filter(Boolean)
     .join(", ");
 }
@@ -234,21 +216,17 @@ function loadRazorpayScript(): Promise<boolean> {
     }
 
     const existingScript = document.querySelector(
-      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
     );
 
     if (existingScript) {
-      existingScript.addEventListener(
-        "load",
-        () => resolve(true),
-        { once: true }
-      );
+      existingScript.addEventListener("load", () => resolve(true), {
+        once: true,
+      });
 
-      existingScript.addEventListener(
-        "error",
-        () => resolve(false),
-        { once: true }
-      );
+      existingScript.addEventListener("error", () => resolve(false), {
+        once: true,
+      });
 
       return;
     }
@@ -274,43 +252,48 @@ export default function MyBookingsPage() {
   const [mounted, setMounted] = useState(false);
 
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] =
-    useState<FilterType>("all");
+  const [activeFilter, setActiveFilter] = useState<FilterType>("all");
 
-  const [expandedBookingId, setExpandedBookingId] =
-    useState<string | null>(null);
+  const [expandedBookingId, setExpandedBookingId] = useState<string | null>(
+    null,
+  );
 
-  const [cancelConfirmationId, setCancelConfirmationId] =
-    useState<string | null>(null);
+  const [cancelConfirmationId, setCancelConfirmationId] = useState<
+    string | null
+  >(null);
 
-  const [acceptedPolicies, setAcceptedPolicies] =
-    useState<Record<string, boolean>>({});
+  const [acceptedPolicies, setAcceptedPolicies] = useState<
+    Record<string, boolean>
+  >({});
 
-  const [processingPaymentId, setProcessingPaymentId] =
-    useState<string | null>(null);
+  const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(
+    null,
+  );
 
-  const [processingCancellationId, setProcessingCancellationId] =
-    useState<string | null>(null);
+  const [processingCancellationId, setProcessingCancellationId] = useState<
+    string | null
+  >(null);
 
-  const [localPaymentError, setLocalPaymentError] =
-    useState<string | null>(null);
+  const [localPaymentError, setLocalPaymentError] = useState<string | null>(
+    null,
+  );
 
   // REVIEW MODAL STATE
 
-  const [reviewBooking, setReviewBooking] =
-    useState<BookingWithHistory | null>(null);
+  const [reviewBooking, setReviewBooking] = useState<BookingWithHistory | null>(
+    null,
+  );
 
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
-  const [reviewedBookingIds, setReviewedBookingIds] =
-    useState<string[]>([]);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<string[]>([]);
 
   // AUTH STATE
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   // BOOKING STATE
@@ -334,15 +317,12 @@ export default function MyBookingsPage() {
 
   // REVIEW STATE
 
-  const {
-    submitting: reviewSubmitting,
-    submitError: reviewSubmitError,
-  } = useAppSelector((state) => state.review);
+  const { submitting: reviewSubmitting, submitError: reviewSubmitError } =
+    useAppSelector((state) => state.review);
 
   const historyBookings = bookings as BookingWithHistory[];
 
-  const canAccess =
-    initialized && isAuthenticated && user?.role === "traveler";
+  const canAccess = initialized && isAuthenticated && user?.role === "traveler";
 
   // INITIALIZE PAGE
 
@@ -372,14 +352,7 @@ export default function MyBookingsPage() {
       dispatch(clearPaymentMessages());
       dispatch(clearReviewMessages());
     };
-  }, [
-    mounted,
-    initialized,
-    isAuthenticated,
-    user?.role,
-    dispatch,
-    router,
-  ]);
+  }, [mounted, initialized, isAuthenticated, user?.role, dispatch, router]);
 
   // SEARCH AND FILTER BOOKINGS
 
@@ -463,13 +436,13 @@ export default function MyBookingsPage() {
           bookingId: reviewBooking._id,
           rating: reviewRating,
           comment: reviewComment.trim(),
-        })
+        }),
       ).unwrap();
 
       setReviewedBookingIds((previous) =>
         previous.includes(reviewBooking._id)
           ? previous
-          : [...previous, reviewBooking._id]
+          : [...previous, reviewBooking._id],
       );
 
       setReviewSubmitted(true);
@@ -520,13 +493,11 @@ export default function MyBookingsPage() {
       ) {
         if (!acceptedPolicies[booking._id]) {
           throw new Error(
-            "Please accept the cancellation policy before continuing."
+            "Please accept the cancellation policy before continuing.",
           );
         }
 
-        await dispatch(
-          acceptCancellationPolicy(booking._id)
-        ).unwrap();
+        await dispatch(acceptCancellationPolicy(booking._id)).unwrap();
       }
 
       // STEP 2: CREATE RAZORPAY ORDER
@@ -534,7 +505,7 @@ export default function MyBookingsPage() {
       const orderResponse = await dispatch(
         createPaymentOrder({
           bookingId: booking._id,
-        })
+        }),
       ).unwrap();
 
       const order = orderResponse.data;
@@ -544,9 +515,7 @@ export default function MyBookingsPage() {
       const scriptLoaded = await loadRazorpayScript();
 
       if (!scriptLoaded || !window.Razorpay) {
-        throw new Error(
-          "Unable to load the payment window. Please try again."
-        );
+        throw new Error("Unable to load the payment window. Please try again.");
       }
 
       // STEP 4: OPEN RAZORPAY CHECKOUT
@@ -573,9 +542,7 @@ export default function MyBookingsPage() {
 
         handler: async (response) => {
           try {
-            await dispatch(
-              verifyPayment(response)
-            ).unwrap();
+            await dispatch(verifyPayment(response)).unwrap();
 
             dispatch(clearPaymentOrder());
 
@@ -597,9 +564,7 @@ export default function MyBookingsPage() {
       razorpay.open();
     } catch (error) {
       setLocalPaymentError(
-        error instanceof Error
-          ? error.message
-          : "Unable to start payment."
+        error instanceof Error ? error.message : "Unable to start payment.",
       );
 
       setProcessingPaymentId(null);
@@ -611,9 +576,7 @@ export default function MyBookingsPage() {
   if (!mounted || !initialized) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f8faf7]">
-        <p className="text-sm text-gray-500">
-          Checking your account...
-        </p>
+        <p className="text-sm text-gray-500">Checking your account...</p>
       </main>
     );
   }
@@ -621,9 +584,7 @@ export default function MyBookingsPage() {
   if (!canAccess) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f8faf7]">
-        <p className="text-sm text-gray-500">
-          Redirecting...
-        </p>
+        <p className="text-sm text-gray-500">Redirecting...</p>
       </main>
     );
   }
@@ -644,7 +605,6 @@ export default function MyBookingsPage() {
   return (
     <main className="min-h-screen bg-[#f8faf7]">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-
         {/* HEADER */}
 
         <div className="mb-8">
@@ -739,9 +699,7 @@ export default function MyBookingsPage() {
               {filteredBookings.length === 1 ? "booking" : "bookings"}
             </p>
 
-            <p className="text-xs text-gray-400">
-              Latest bookings first
-            </p>
+            <p className="text-xs text-gray-400">Latest bookings first</p>
           </div>
         )}
 
@@ -775,9 +733,7 @@ export default function MyBookingsPage() {
 
         {!bookingsLoading && bookingsError && (
           <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
-            <p className="text-sm text-gray-600">
-              {bookingsError}
-            </p>
+            <p className="text-sm text-gray-600">{bookingsError}</p>
 
             <button
               type="button"
@@ -835,456 +791,139 @@ export default function MyBookingsPage() {
 
         {/* BOOKING CARDS */}
 
-        {!bookingsLoading &&
-          !bookingsError &&
-          filteredBookings.length > 0 && (
-            <div className="space-y-5">
-              {filteredBookings.map((booking) => {
-                const tour = getTour(booking.tour);
+        {!bookingsLoading && !bookingsError && filteredBookings.length > 0 && (
+          <div className="space-y-5">
+            {filteredBookings.map((booking) => {
+              const tour = getTour(booking.tour);
 
-                const availability = getAvailability(
-                  booking.availability
-                );
+              const availability = getAvailability(booking.availability);
 
-                const destination = getDestination(tour);
-                const experienceDate = getBookingDate(booking);
+              const destination = getDestination(tour);
+              const experienceDate = getBookingDate(booking);
 
-                const expanded =
-                  expandedBookingId === booking._id;
+              const expanded = expandedBookingId === booking._id;
 
-                const isPayable =
-                  booking.status === "pending_payment" &&
-                  booking.paymentStatus === "pending";
+              const isPayable =
+                booking.status === "pending_payment" &&
+                booking.paymentStatus === "pending";
 
-                const policyAccepted =
-                  booking.cancellationPolicyAcceptance?.accepted ===
-                    true &&
-                  Boolean(
-                    booking.cancellationPolicyAcceptance?.acceptedAt
-                  );
+              const policyAccepted =
+                booking.cancellationPolicyAcceptance?.accepted === true &&
+                Boolean(booking.cancellationPolicyAcceptance?.acceptedAt);
 
-                const isPaying =
-                  processingPaymentId === booking._id;
+              const isPaying = processingPaymentId === booking._id;
 
-                const isCancelling =
-                  processingCancellationId === booking._id;
+              const isCancelling = processingCancellationId === booking._id;
 
-                const canReview =
-                  booking.paymentStatus === "paid";
+              const canReview = booking.paymentStatus === "paid";
 
-                const hasReviewed =
-                  reviewedBookingIds.includes(booking._id);
+              const hasReviewed = reviewedBookingIds.includes(booking._id);
 
-                return (
-                  <article
-                    key={booking._id}
-                    className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:border-[#dce7dc] hover:shadow-md"
-                  >
-                    <div className="grid grid-cols-1 gap-0 lg:grid-cols-[210px_minmax(0,1fr)_205px]">
+              return (
+                <article
+                  key={booking._id}
+                  className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:border-[#dce7dc] hover:shadow-md"
+                >
+                  <div className="grid grid-cols-1 gap-0 lg:grid-cols-[210px_minmax(0,1fr)_205px]">
+                    {/* TOUR IMAGE */}
 
-                      {/* TOUR IMAGE */}
+                    <Link
+                      href={tour?._id ? `/tours/${tour._id}` : "/tours"}
+                      className="relative h-52 overflow-hidden bg-gray-100 lg:h-full lg:min-h-[220px]"
+                    >
+                      {tour?.photos?.[0]?.url ? (
+                        <Image
+                          src={tour.photos[0].url}
+                          alt={tour.title || "Booked tour"}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 1024px) 100vw, 210px"
+                          className="object-cover transition duration-500 hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-gray-400">
+                          No image available
+                        </div>
+                      )}
 
-                      <Link
-                        href={
-                          tour?._id
-                            ? `/tours/${tour._id}`
-                            : "/tours"
-                        }
-                        className="relative h-52 overflow-hidden bg-gray-100 lg:h-full lg:min-h-[220px]"
+                      <span
+                        className={`absolute left-3 top-3 rounded-md px-3 py-1.5 text-xs font-semibold capitalize shadow-sm ${getStatusStyle(
+                          booking.status,
+                        )}`}
                       >
-                        {tour?.photos?.[0]?.url ? (
-                          <Image
-                            src={tour.photos[0].url}
-                            alt={tour.title || "Booked tour"}
-                            fill
-                            unoptimized
-                            sizes="(max-width: 1024px) 100vw, 210px"
-                            className="object-cover transition duration-500 hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-xs text-gray-400">
-                            No image available
-                          </div>
-                        )}
+                        {formatStatus(booking.status)}
+                      </span>
+                    </Link>
+
+                    {/* MAIN BOOKING INFORMATION */}
+
+                    <div className="min-w-0 p-5 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            href={tour?._id ? `/tours/${tour._id}` : "/tours"}
+                            className="text-lg font-bold leading-snug text-[#203b2a] transition hover:text-[#245b3b] sm:text-xl"
+                          >
+                            {tour?.title || "Tour details unavailable"}
+                          </Link>
+
+                          {destination && (
+                            <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
+                              <MapPin
+                                size={15}
+                                className="shrink-0 text-[#55745d]"
+                              />
+                              <span>{destination}</span>
+                            </p>
+                          )}
+                        </div>
 
                         <span
-                          className={`absolute left-3 top-3 rounded-md px-3 py-1.5 text-xs font-semibold capitalize shadow-sm ${getStatusStyle(
-                            booking.status
+                          className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize lg:hidden ${getStatusStyle(
+                            booking.status,
                           )}`}
                         >
                           {formatStatus(booking.status)}
                         </span>
-                      </Link>
-
-                      {/* MAIN BOOKING INFORMATION */}
-
-                      <div className="min-w-0 p-5 sm:p-6">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <Link
-                              href={
-                                tour?._id
-                                  ? `/tours/${tour._id}`
-                                  : "/tours"
-                              }
-                              className="text-lg font-bold leading-snug text-[#203b2a] transition hover:text-[#245b3b] sm:text-xl"
-                            >
-                              {tour?.title ||
-                                "Tour details unavailable"}
-                            </Link>
-
-                            {destination && (
-                              <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
-                                <MapPin
-                                  size={15}
-                                  className="shrink-0 text-[#55745d]"
-                                />
-                                <span>{destination}</span>
-                              </p>
-                            )}
-                          </div>
-
-                          <span
-                            className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize lg:hidden ${getStatusStyle(
-                              booking.status
-                            )}`}
-                          >
-                            {formatStatus(booking.status)}
-                          </span>
-                        </div>
-
-                        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
-                              <CalendarDays size={17} />
-                            </div>
-
-                            <div>
-                              <p className="text-xs text-gray-400">
-                                Experience date
-                              </p>
-
-                              <p className="mt-1 text-sm font-semibold text-gray-700">
-                                {formatDate(experienceDate)}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
-                              <Users size={17} />
-                            </div>
-
-                            <div>
-                              <p className="text-xs text-gray-400">
-                                Participants
-                              </p>
-
-                              <p className="mt-1 text-sm font-semibold text-gray-700">
-                                {booking.participants}{" "}
-                                {booking.participants === 1
-                                  ? "guest"
-                                  : "guests"}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
-                              <Clock3 size={17} />
-                            </div>
-
-                            <div>
-                              <p className="text-xs text-gray-400">
-                                Booking type
-                              </p>
-
-                              <p className="mt-1 text-sm font-semibold capitalize text-gray-700">
-                                {booking.bookingType || "Scheduled"}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
-                              <CreditCard size={17} />
-                            </div>
-
-                            <div>
-                              <p className="text-xs text-gray-400">
-                                Payment status
-                              </p>
-
-                              <span
-                                className={`mt-1 inline-flex rounded-md px-2 py-1 text-xs font-semibold capitalize ${getPaymentStyle(
-                                  booking.paymentStatus
-                                )}`}
-                              >
-                                {formatStatus(booking.paymentStatus)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* CARD ACTIONS */}
-
-                        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setExpandedBookingId(
-                                expanded ? null : booking._id
-                              );
-
-                              setCancelConfirmationId(null);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#55745d] hover:bg-[#f4f8f3] hover:text-[#203b2a]"
-                          >
-                            {expanded ? (
-                              <>
-                                Hide details
-                                <ChevronUp size={14} />
-                              </>
-                            ) : (
-                              <>
-                                Booking details
-                                <ChevronDown size={14} />
-                              </>
-                            )}
-                          </button>
-
-                          {tour?._id && (
-                            <Link
-                              href={`/tours/${tour._id}`}
-                              className="rounded-lg px-3.5 py-2 text-xs font-semibold text-[#245b3b] transition hover:bg-[#edf5ee]"
-                            >
-                              View experience
-                            </Link>
-                          )}
-
-                          {canCancelBooking(booking) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCancelConfirmationId(
-                                  cancelConfirmationId === booking._id
-                                    ? null
-                                    : booking._id
-                                );
-
-                                setExpandedBookingId(null);
-
-                                dispatch(clearBookingActionMessages());
-                              }}
-                              disabled={isCancelling}
-                              className="ml-auto rounded-lg border border-[#dce9dd] bg-[#f4f8f3] px-3 py-2 text-xs font-semibold text-[#55745d] transition hover:border-[#a9c4ad] hover:bg-[#eaf2eb] hover:text-[#203b2a] disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              Cancel booking
-                            </button>
-                          )}
-
-                          {canReview && (
-                            hasReviewed ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#edf5ee] px-3 py-2 text-xs font-semibold text-[#245b3b]">
-                                <CheckCircle2 size={14} />
-                                Review submitted
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => openReviewModal(booking)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce9dd] bg-[#f4f8f3] px-3 py-2 text-xs font-semibold text-[#245b3b] transition hover:bg-[#eaf2eb]"
-                              >
-                                <Star size={14} />
-                                Write a review
-                              </button>
-                            )
-                          )}
-                        </div>
-
-                        {/* PAYMENT POLICY */}
-
-                        {isPayable && !policyAccepted && (
-                          <div className="mt-4 rounded-xl border border-[#eadfbd] bg-[#fbf8ef] p-4">
-                            <p className="text-sm font-semibold text-[#755b26]">
-                              Before payment
-                            </p>
-
-                            <p className="mt-1 text-sm leading-5 text-[#806a3d]">
-                              Please review and accept the cancellation
-                              policy before paying for this booking.
-                            </p>
-
-                            <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-[#755b26]">
-                              <input
-                                type="checkbox"
-                                checked={
-                                  acceptedPolicies[booking._id] || false
-                                }
-                                onChange={(event) =>
-                                  setAcceptedPolicies((previous) => ({
-                                    ...previous,
-                                    [booking._id]:
-                                      event.target.checked,
-                                  }))
-                                }
-                                className="mt-1 accent-[#203b2a]"
-                              />
-
-                              <span>
-                                I accept the cancellation policy for this
-                                booking.
-                              </span>
-                            </label>
-                          </div>
-                        )}
-
-                        {isPayable && policyAccepted && (
-                          <p className="mt-3 text-xs text-[#245b3b]">
-                            Cancellation policy accepted.
-                          </p>
-                        )}
                       </div>
 
-                      {/* PRICE AND PRIMARY ACTIONS */}
-
-                      <div className="flex flex-col justify-between border-t border-gray-100 bg-[#fbfcfa] p-5 lg:border-l lg:border-t-0 lg:p-5">
-                        <div>
-                          <span
-                            className={`hidden rounded-md px-3 py-1.5 text-xs font-semibold capitalize lg:inline-flex ${getStatusStyle(
-                              booking.status
-                            )}`}
-                          >
-                            {formatStatus(booking.status)}
-                          </span>
-
-                          <p className="mt-4 text-xs font-medium text-gray-400">
-                            Total amount
-                          </p>
-
-                          <p className="mt-1 text-2xl font-bold tracking-tight text-[#203b2a]">
-                            {formatPrice(
-                              booking.totalPrice,
-                              booking.currency
-                            )}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-400">
-                            {booking.participants}{" "}
-                            {booking.participants === 1
-                              ? "participant"
-                              : "participants"}
-                          </p>
-                        </div>
-
-                        <div className="mt-5 space-y-2">
-                          {isPayable && (
-                            <button
-                              type="button"
-                              onClick={() => handlePayment(booking)}
-                              disabled={
-                                Boolean(processingPaymentId) ||
-                                isCreatingOrder ||
-                                isVerifyingPayment
-                              }
-                              className="flex w-full items-center justify-center rounded-lg bg-[#203b2a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#14291d] disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {isPaying
-                                ? "Processing..."
-                                : "Pay now"}
-                            </button>
-                          )}
-
-                          {!isPayable && booking.status === "confirmed" && (
-                            <div className="rounded-lg border border-[#dce9dd] bg-[#edf5ee] px-3 py-2.5 text-center text-xs font-semibold text-[#245b3b]">
-                              Booking confirmed
-                            </div>
-                          )}
-
-                          {booking.status === "pending_approval" && (
-                            <div className="rounded-lg border border-[#eadfbd] bg-[#fbf8ef] px-3 py-2.5 text-center text-xs font-semibold text-[#806a3d]">
-                              Awaiting approval
-                            </div>
-                          )}
-
-                          {booking.status === "completed" && (
-                            <div className="rounded-lg border border-[#dce9dd] bg-[#edf5ee] px-3 py-2.5 text-center text-xs font-semibold text-[#245b3b]">
-                              Experience completed
-                            </div>
-                          )}
-
-                          {booking.status === "cancelled" && (
-                            <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2.5 text-center text-xs font-semibold text-gray-600">
-                              Booking cancelled
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* CANCELLATION CONFIRMATION */}
-
-                    {cancelConfirmationId === booking._id && (
-                      <div className="border-t border-[#dce9dd] bg-[#f4f8f3] p-4 sm:px-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="text-sm font-semibold text-[#203b2a]">
-                              Are you sure you want to cancel?
-                            </p>
-
-                            <p className="mt-1 max-w-2xl text-xs leading-5 text-gray-600">
-                              {booking.paymentStatus === "paid"
-                                ? "The saved cancellation policy will be applied and any eligible refund will be calculated."
-                                : "This booking has not been paid. No payment refund is expected."}
-                            </p>
+                      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
+                            <CalendarDays size={17} />
                           </div>
 
-                          <div className="flex shrink-0 flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleCancelBooking(booking._id)
-                              }
-                              disabled={isCancelling || actionLoading}
-                              className="rounded-lg bg-[#203b2a] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#14291d] disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {isCancelling
-                                ? "Cancelling..."
-                                : "Confirm cancellation"}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCancelConfirmationId(null)
-                              }
-                              disabled={isCancelling}
-                              className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-600 transition hover:border-[#a9c4ad] hover:bg-[#f9fbf8] hover:text-[#203b2a] disabled:opacity-50"
-                            >
-                              Keep booking
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* EXPANDED BOOKING DETAILS */}
-
-                    {expanded && (
-                      <div className="border-t border-gray-100 bg-[#fbfcfa] p-5 sm:px-6">
-                        <h3 className="text-sm font-bold text-[#203b2a]">
-                          Booking details
-                        </h3>
-
-                        <div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                           <div>
                             <p className="text-xs text-gray-400">
-                              Booking reference
+                              Experience date
                             </p>
 
-                            <p className="mt-1 break-all text-sm font-medium text-gray-700">
-                              {booking._id}
+                            <p className="mt-1 text-sm font-semibold text-gray-700">
+                              {formatDate(experienceDate)}
                             </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
+                            <Users size={17} />
+                          </div>
+
+                          <div>
+                            <p className="text-xs text-gray-400">
+                              Participants
+                            </p>
+
+                            <p className="mt-1 text-sm font-semibold text-gray-700">
+                              {booking.participants}{" "}
+                              {booking.participants === 1 ? "guest" : "guests"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
+                            <Clock3 size={17} />
                           </div>
 
                           <div>
@@ -1292,151 +931,415 @@ export default function MyBookingsPage() {
                               Booking type
                             </p>
 
-                            <p className="mt-1 text-sm font-medium capitalize text-gray-700">
+                            <p className="mt-1 text-sm font-semibold capitalize text-gray-700">
                               {booking.bookingType || "Scheduled"}
-                            </p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs text-gray-400">
-                              Start date
-                            </p>
-
-                            <p className="mt-1 text-sm font-medium text-gray-700">
-                              {formatDate(experienceDate)}
-                            </p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs text-gray-400">
-                              End date
-                            </p>
-
-                            <p className="mt-1 text-sm font-medium text-gray-700">
-                              {formatDate(
-                                availability?.endTime ||
-                                  booking.requestedEndTime
-                              )}
-                            </p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs text-gray-400">
-                              Price per guest
-                            </p>
-
-                            <p className="mt-1 text-sm font-medium text-gray-700">
-                              {formatPrice(
-                                booking.pricePerParticipant,
-                                booking.currency
-                              )}
-                            </p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs text-gray-400">
-                              Booking created
-                            </p>
-
-                            <p className="mt-1 text-sm font-medium text-gray-700">
-                              {formatDate(booking.createdAt)}
                             </p>
                           </div>
                         </div>
 
-                        {booking.specialRequirements && (
-                          <div className="mt-5">
-                            <p className="text-xs text-gray-400">
-                              Special requirements
-                            </p>
-
-                            <p className="mt-1 text-sm text-gray-700">
-                              {booking.specialRequirements}
-                            </p>
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ee] text-[#245b3b]">
+                            <CreditCard size={17} />
                           </div>
-                        )}
 
-                        {booking.bookingType === "custom" &&
-                          booking.operatorReview?.reason && (
-                            <div className="mt-5">
-                              <p className="text-xs text-gray-400">
-                                Operator note
-                              </p>
+                          <div>
+                            <p className="text-xs text-gray-400">
+                              Payment status
+                            </p>
 
-                              <p className="mt-1 text-sm text-gray-700">
-                                {booking.operatorReview.reason}
-                              </p>
-                            </div>
+                            <span
+                              className={`mt-1 inline-flex rounded-md px-2 py-1 text-xs font-semibold capitalize ${getPaymentStyle(
+                                booking.paymentStatus,
+                              )}`}
+                            >
+                              {formatStatus(booking.paymentStatus)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* CARD ACTIONS */}
+
+                      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExpandedBookingId(expanded ? null : booking._id);
+
+                            setCancelConfirmationId(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#55745d] hover:bg-[#f4f8f3] hover:text-[#203b2a]"
+                        >
+                          {expanded ? (
+                            <>
+                              Hide details
+                              <ChevronUp size={14} />
+                            </>
+                          ) : (
+                            <>
+                              Booking details
+                              <ChevronDown size={14} />
+                            </>
                           )}
+                        </button>
 
-                        {booking.cancellation?.reason && (
-                          <div className="mt-5">
-                            <p className="text-xs text-gray-400">
-                              Cancellation information
-                            </p>
-
-                            <p className="mt-1 text-sm text-gray-700">
-                              {booking.cancellation.reason}
-                            </p>
-                          </div>
+                        {tour?._id && (
+                          <Link
+                            href={`/tours/${tour._id}`}
+                            className="rounded-lg px-3.5 py-2 text-xs font-semibold text-[#245b3b] transition hover:bg-[#edf5ee]"
+                          >
+                            View experience
+                          </Link>
                         )}
 
-                        {booking.cancellation?.refundAmount != null && (
-                          <div className="mt-5">
-                            <p className="text-xs text-gray-400">
-                              Recorded refund amount
-                            </p>
+                        {canCancelBooking(booking) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCancelConfirmationId(
+                                cancelConfirmationId === booking._id
+                                  ? null
+                                  : booking._id,
+                              );
 
-                            <p className="mt-1 text-sm font-semibold text-[#245b3b]">
-                              {formatPrice(
-                                booking.cancellation.refundAmount,
-                                booking.currency
-                              )}
-                            </p>
-                          </div>
+                              setExpandedBookingId(null);
+
+                              dispatch(clearBookingActionMessages());
+                            }}
+                            disabled={isCancelling}
+                            className="ml-auto rounded-lg border border-[#dce9dd] bg-[#f4f8f3] px-3 py-2 text-xs font-semibold text-[#55745d] transition hover:border-[#a9c4ad] hover:bg-[#eaf2eb] hover:text-[#203b2a] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Cancel booking
+                          </button>
                         )}
 
-                        {booking.cancellation?.refundStatus && (
-                          <div className="mt-5">
-                            <p className="text-xs text-gray-400">
-                              Refund status
-                            </p>
+                        {canReview &&
+                          (hasReviewed ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#edf5ee] px-3 py-2 text-xs font-semibold text-[#245b3b]">
+                              <CheckCircle2 size={14} />
+                              Review submitted
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openReviewModal(booking)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce9dd] bg-[#f4f8f3] px-3 py-2 text-xs font-semibold text-[#245b3b] transition hover:bg-[#eaf2eb]"
+                            >
+                              <Star size={14} />
+                              Write a review
+                            </button>
+                          ))}
+                      </div>
 
-                            <p className="mt-1 text-sm font-medium capitalize text-gray-700">
-                              {formatStatus(
-                                booking.cancellation.refundStatus
-                              )}
-                            </p>
+                      {/* PAYMENT POLICY */}
+
+                      {isPayable && !policyAccepted && (
+                        <div className="mt-4 rounded-xl border border-[#eadfbd] bg-[#fbf8ef] p-4">
+                          <p className="text-sm font-semibold text-[#755b26]">
+                            Before payment
+                          </p>
+
+                          <p className="mt-1 text-sm leading-5 text-[#806a3d]">
+                            Please review and accept the cancellation policy
+                            before paying for this booking.
+                          </p>
+
+                          <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-[#755b26]">
+                            <input
+                              type="checkbox"
+                              checked={acceptedPolicies[booking._id] || false}
+                              onChange={(event) =>
+                                setAcceptedPolicies((previous) => ({
+                                  ...previous,
+                                  [booking._id]: event.target.checked,
+                                }))
+                              }
+                              className="mt-1 accent-[#203b2a]"
+                            />
+
+                            <span>
+                              I accept the cancellation policy for this booking.
+                            </span>
+                          </label>
+                        </div>
+                      )}
+
+                      {isPayable && policyAccepted && (
+                        <p className="mt-3 text-xs text-[#245b3b]">
+                          Cancellation policy accepted.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* PRICE AND PRIMARY ACTIONS */}
+
+                    <div className="flex flex-col justify-between border-t border-gray-100 bg-[#fbfcfa] p-5 lg:border-l lg:border-t-0 lg:p-5">
+                      <div>
+                        <span
+                          className={`hidden rounded-md px-3 py-1.5 text-xs font-semibold capitalize lg:inline-flex ${getStatusStyle(
+                            booking.status,
+                          )}`}
+                        >
+                          {formatStatus(booking.status)}
+                        </span>
+
+                        <p className="mt-4 text-xs font-medium text-gray-400">
+                          Total amount
+                        </p>
+
+                        <p className="mt-1 text-2xl font-bold tracking-tight text-[#203b2a]">
+                          {formatPrice(booking.totalPrice, booking.currency)}
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          {booking.participants}{" "}
+                          {booking.participants === 1
+                            ? "participant"
+                            : "participants"}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 space-y-2">
+                        {isPayable && (
+                          <button
+                            type="button"
+                            onClick={() => handlePayment(booking)}
+                            disabled={
+                              Boolean(processingPaymentId) ||
+                              isCreatingOrder ||
+                              isVerifyingPayment
+                            }
+                            className="flex w-full items-center justify-center rounded-lg bg-[#203b2a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#14291d] disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {isPaying ? "Processing..." : "Pay now"}
+                          </button>
+                        )}
+
+                        {!isPayable && booking.status === "confirmed" && (
+                          <div className="rounded-lg border border-[#dce9dd] bg-[#edf5ee] px-3 py-2.5 text-center text-xs font-semibold text-[#245b3b]">
+                            Booking confirmed
                           </div>
                         )}
 
                         {booking.status === "pending_approval" && (
-                          <p className="mt-5 rounded-lg bg-[#fbf8ef] p-3 text-sm text-[#806a3d]">
-                            Your custom booking request is waiting for
-                            operator approval. You can pay after it is
-                            approved.
-                          </p>
+                          <div className="rounded-lg border border-[#eadfbd] bg-[#fbf8ef] px-3 py-2.5 text-center text-xs font-semibold text-[#806a3d]">
+                            Awaiting approval
+                          </div>
                         )}
 
-                        {booking.status === "pending_payment" && (
-                          <p className="mt-5 rounded-lg bg-[#fbf8ef] p-3 text-sm text-[#806a3d]">
-                            Your booking is approved and waiting for
-                            payment.
-                          </p>
+                        {booking.status === "completed" && (
+                          <div className="rounded-lg border border-[#dce9dd] bg-[#edf5ee] px-3 py-2.5 text-center text-xs font-semibold text-[#245b3b]">
+                            Experience completed
+                          </div>
                         )}
 
-                        {booking.status === "declined" && (
-                          <p className="mt-5 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
-                            Your booking request was declined.
-                          </p>
+                        {booking.status === "cancelled" && (
+                          <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2.5 text-center text-xs font-semibold text-gray-600">
+                            Booking cancelled
+                          </div>
                         )}
                       </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                    </div>
+                  </div>
+
+                  {/* CANCELLATION CONFIRMATION */}
+
+                  {cancelConfirmationId === booking._id && (
+                    <div className="border-t border-[#dce9dd] bg-[#f4f8f3] p-4 sm:px-6">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-[#203b2a]">
+                            Are you sure you want to cancel?
+                          </p>
+
+                          <p className="mt-1 max-w-2xl text-xs leading-5 text-gray-600">
+                            {booking.paymentStatus === "paid"
+                              ? "The saved cancellation policy will be applied and any eligible refund will be calculated."
+                              : "This booking has not been paid. No payment refund is expected."}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCancelBooking(booking._id)}
+                            disabled={isCancelling || actionLoading}
+                            className="rounded-lg bg-[#203b2a] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#14291d] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isCancelling
+                              ? "Cancelling..."
+                              : "Confirm cancellation"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setCancelConfirmationId(null)}
+                            disabled={isCancelling}
+                            className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-600 transition hover:border-[#a9c4ad] hover:bg-[#f9fbf8] hover:text-[#203b2a] disabled:opacity-50"
+                          >
+                            Keep booking
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* EXPANDED BOOKING DETAILS */}
+
+                  {expanded && (
+                    <div className="border-t border-gray-100 bg-[#fbfcfa] p-5 sm:px-6">
+                      <h3 className="text-sm font-bold text-[#203b2a]">
+                        Booking details
+                      </h3>
+
+                      <div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                          <p className="text-xs text-gray-400">
+                            Booking reference
+                          </p>
+
+                          <p className="mt-1 break-all text-sm font-medium text-gray-700">
+                            {booking._id}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-400">Booking type</p>
+
+                          <p className="mt-1 text-sm font-medium capitalize text-gray-700">
+                            {booking.bookingType || "Scheduled"}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-400">Start date</p>
+
+                          <p className="mt-1 text-sm font-medium text-gray-700">
+                            {formatDate(experienceDate)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-400">End date</p>
+
+                          <p className="mt-1 text-sm font-medium text-gray-700">
+                            {formatDate(
+                              availability?.endTime || booking.requestedEndTime,
+                            )}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-400">
+                            Price per guest
+                          </p>
+
+                          <p className="mt-1 text-sm font-medium text-gray-700">
+                            {formatPrice(
+                              booking.pricePerParticipant,
+                              booking.currency,
+                            )}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-gray-400">
+                            Booking created
+                          </p>
+
+                          <p className="mt-1 text-sm font-medium text-gray-700">
+                            {formatDate(booking.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {booking.specialRequirements && (
+                        <div className="mt-5">
+                          <p className="text-xs text-gray-400">
+                            Special requirements
+                          </p>
+
+                          <p className="mt-1 text-sm text-gray-700">
+                            {booking.specialRequirements}
+                          </p>
+                        </div>
+                      )}
+
+                      {booking.bookingType === "custom" &&
+                        booking.operatorReview?.reason && (
+                          <div className="mt-5">
+                            <p className="text-xs text-gray-400">
+                              Operator note
+                            </p>
+
+                            <p className="mt-1 text-sm text-gray-700">
+                              {booking.operatorReview.reason}
+                            </p>
+                          </div>
+                        )}
+
+                      {booking.cancellation?.reason && (
+                        <div className="mt-5">
+                          <p className="text-xs text-gray-400">
+                            Cancellation information
+                          </p>
+
+                          <p className="mt-1 text-sm text-gray-700">
+                            {booking.cancellation.reason}
+                          </p>
+                        </div>
+                      )}
+
+                      {booking.cancellation?.refundAmount != null && (
+                        <div className="mt-5">
+                          <p className="text-xs text-gray-400">
+                            Recorded refund amount
+                          </p>
+
+                          <p className="mt-1 text-sm font-semibold text-[#245b3b]">
+                            {formatPrice(
+                              booking.cancellation.refundAmount,
+                              booking.currency,
+                            )}
+                          </p>
+                        </div>
+                      )}
+
+                      {booking.cancellation?.refundStatus && (
+                        <div className="mt-5">
+                          <p className="text-xs text-gray-400">Refund status</p>
+
+                          <p className="mt-1 text-sm font-medium capitalize text-gray-700">
+                            {formatStatus(booking.cancellation.refundStatus)}
+                          </p>
+                        </div>
+                      )}
+
+                      {booking.status === "pending_approval" && (
+                        <p className="mt-5 rounded-lg bg-[#fbf8ef] p-3 text-sm text-[#806a3d]">
+                          Your custom booking request is waiting for operator
+                          approval. You can pay after it is approved.
+                        </p>
+                      )}
+
+                      {booking.status === "pending_payment" && (
+                        <p className="mt-5 rounded-lg bg-[#fbf8ef] p-3 text-sm text-[#806a3d]">
+                          Your booking is approved and waiting for payment.
+                        </p>
+                      )}
+
+                      {booking.status === "declined" && (
+                        <p className="mt-5 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
+                          Your booking request was declined.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* REVIEW MODAL */}
@@ -1481,8 +1384,8 @@ export default function MyBookingsPage() {
                   </h2>
 
                   <p className="mt-2 text-sm leading-6 text-gray-500">
-                    Your feedback helps other travelers discover
-                    wonderful experiences.
+                    Your feedback helps other travelers discover wonderful
+                    experiences.
                   </p>
                 </div>
 
@@ -1545,18 +1448,14 @@ export default function MyBookingsPage() {
                         Tell us about your experience
                       </label>
 
-                      <span className="text-xs text-gray-400">
-                        Optional
-                      </span>
+                      <span className="text-xs text-gray-400">Optional</span>
                     </div>
 
                     <textarea
                       id="review-comment"
                       value={reviewComment}
                       onChange={(event) =>
-                        setReviewComment(
-                          event.target.value.slice(0, 1000)
-                        )
+                        setReviewComment(event.target.value.slice(0, 1000))
                       }
                       rows={4}
                       maxLength={1000}
@@ -1610,8 +1509,8 @@ export default function MyBookingsPage() {
                 </h2>
 
                 <p className="mt-2 text-sm leading-6 text-gray-500">
-                  Your review has been submitted successfully.
-                  Your feedback helps the next traveler.
+                  Your review has been submitted successfully. Your feedback
+                  helps the next traveler.
                 </p>
 
                 <div className="mt-5 flex justify-center gap-1">

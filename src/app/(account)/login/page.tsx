@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -64,13 +63,8 @@ export default function LoginPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
-  const {
-    user,
-    loginLoading,
-    error,
-    isAuthenticated,
-    initialized,
-  } = useAppSelector((state) => state.auth);
+  const { user, loginLoading, error, isAuthenticated, initialized } =
+    useAppSelector((state) => state.auth);
 
   const [mounted, setMounted] = useState(false);
 
@@ -121,9 +115,7 @@ export default function LoginPage() {
         abortEarly: false,
       });
 
-      const loggedInUser = await dispatch(
-        loginUser(validatedData)
-      ).unwrap();
+      const loggedInUser = await dispatch(loginUser(validatedData)).unwrap();
 
       router.replace(getDashboardPath(loggedInUser));
       router.refresh();
@@ -153,9 +145,7 @@ export default function LoginPage() {
   if (!mounted || !initialized || isAuthenticated) {
     return (
       <main className="flex min-h-[calc(100dvh-72px)] items-center justify-center bg-[#f7f9f7]">
-        <p className="text-sm font-medium text-gray-500">
-          Loading...
-        </p>
+        <p className="text-sm font-medium text-gray-500">Loading...</p>
       </main>
     );
   }
@@ -237,9 +227,7 @@ export default function LoginPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowPassword((previous) => !previous)
-                    }
+                    onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }

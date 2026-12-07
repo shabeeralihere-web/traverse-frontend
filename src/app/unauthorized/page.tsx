@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 export default function UnauthorizedPage() {
@@ -18,8 +17,8 @@ export default function UnauthorizedPage() {
         </h2>
 
         <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-gray-500">
-          Sorry, you don't have permission to access this page.
-          Please return to a page you can access.
+          Sorry, you don't have permission to access this page. Please return to
+          a page you can access.
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

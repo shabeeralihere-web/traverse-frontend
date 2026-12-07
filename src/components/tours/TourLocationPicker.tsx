@@ -1,4 +1,3 @@
-
 "use client";
 
 import dynamic from "next/dynamic";
@@ -36,12 +35,9 @@ export default function TourLocationPicker({
 }: TourLocationPickerProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [position, setPosition] =
-    useState<[number, number]>(
-      value
-        ? [value.coordinates[1], value.coordinates[0]]
-        : DEFAULT_POSITION
-    );
+  const [position, setPosition] = useState<[number, number]>(
+    value ? [value.coordinates[1], value.coordinates[0]] : DEFAULT_POSITION,
+  );
 
   const [isSearching, setIsSearching] = useState(false);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
@@ -72,9 +68,7 @@ export default function TourLocationPicker({
         .filter(Boolean)
         .join(", ");
 
-      const url = new URL(
-        "https://nominatim.openstreetmap.org/search"
-      );
+      const url = new URL("https://nominatim.openstreetmap.org/search");
 
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("limit", "5");
@@ -102,7 +96,7 @@ export default function TourLocationPicker({
       setError(
         searchError instanceof Error
           ? searchError.message
-          : "Unable to search for this place."
+          : "Unable to search for this place.",
       );
     } finally {
       setIsSearching(false);
@@ -135,10 +129,7 @@ export default function TourLocationPicker({
 
     navigator.geolocation.getCurrentPosition(
       (result) => {
-        setPosition([
-          result.coords.latitude,
-          result.coords.longitude,
-        ]);
+        setPosition([result.coords.latitude, result.coords.longitude]);
         setQuery("My current location");
         setResults([]);
         setIsGettingLocation(false);
@@ -158,7 +149,7 @@ export default function TourLocationPicker({
         enableHighAccuracy: false,
         timeout: 10000,
         maximumAge: 300000,
-      }
+      },
     );
   };
 
@@ -181,8 +172,8 @@ export default function TourLocationPicker({
           Find your tour location
         </p>
         <p className="mt-1 text-xs leading-5 text-[#718275]">
-          Search for the place, choose a result, and adjust the pin on
-          the map if needed.
+          Search for the place, choose a result, and adjust the pin on the map
+          if needed.
         </p>
       </div>
 
@@ -254,8 +245,8 @@ export default function TourLocationPicker({
       </div>
 
       <p className="text-xs leading-5 text-[#718275]">
-        Click anywhere on the map or drag the pin to adjust the exact
-        location. Map data © OpenStreetMap contributors.
+        Click anywhere on the map or drag the pin to adjust the exact location.
+        Map data © OpenStreetMap contributors.
       </p>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

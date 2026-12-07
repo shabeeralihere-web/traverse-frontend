@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -63,15 +62,12 @@ const operatorLinks = [
   },
 ];
 
-function DashboardLayoutContent({
-  children,
-  role,
-}: DashboardLayoutProps) {
+function DashboardLayoutContent({ children, role }: DashboardLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   const [mounted, setMounted] = useState(false);
@@ -84,11 +80,7 @@ function DashboardLayoutContent({
   }, []);
 
   const hasAccess =
-    mounted &&
-    initialized &&
-    isAuthenticated &&
-    !!user &&
-    user.role === role;
+    mounted && initialized && isAuthenticated && !!user && user.role === role;
 
   useEffect(() => {
     if (!initialized) return;
@@ -135,8 +127,7 @@ function DashboardLayoutContent({
   }, [sidebarOpen]);
 
   const isActive = (href: string) => {
-    const dashboardHome =
-      role === "admin" ? "/admin" : "/operator/dashboard";
+    const dashboardHome = role === "admin" ? "/admin" : "/operator/dashboard";
 
     if (href === dashboardHome) {
       return pathname === href;
@@ -218,9 +209,7 @@ function DashboardLayoutContent({
           <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-10">
             {!mounted || !initialized ? (
               <div className="flex min-h-[50vh] items-center justify-center">
-                <p className="text-sm text-gray-500">
-                  Loading dashboard...
-                </p>
+                <p className="text-sm text-gray-500">Loading dashboard...</p>
               </div>
             ) : hasAccess ? (
               children
@@ -282,9 +271,7 @@ export default function DashboardLayout(props: DashboardLayoutProps) {
     <Suspense
       fallback={
         <div className="flex min-h-[50vh] items-center justify-center">
-          <p className="text-sm text-gray-500">
-            Loading dashboard...
-          </p>
+          <p className="text-sm text-gray-500">Loading dashboard...</p>
         </div>
       }
     >

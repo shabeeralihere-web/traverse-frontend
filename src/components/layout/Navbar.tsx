@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -13,25 +12,18 @@ import {
   clearMyOperatorApplication,
 } from "@/redux/slices/operatorSlice";
 
-import {
-  getMyProfile,
-  clearProfile,
-} from "@/redux/slices/profileSlice";
+import { getMyProfile, clearProfile } from "@/redux/slices/profileSlice";
 
 export default function Navbar() {
   const dispatch = useAppDispatch();
 
   const { user, isAuthenticated, initialized } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
-  const { myApplication } = useAppSelector(
-    (state) => state.operator
-  );
+  const { myApplication } = useAppSelector((state) => state.operator);
 
-  const { profile } = useAppSelector(
-    (state) => state.profile
-  );
+  const { profile } = useAppSelector((state) => state.profile);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -82,21 +74,15 @@ export default function Navbar() {
   const isOperator = user?.role === "operator";
 
   const canAccessChat =
-    initialized &&
-    isAuthenticated &&
-    (isTraveler || isOperator);
+    initialized && isAuthenticated && (isTraveler || isOperator);
 
-  const isApprovedOperator =
-    isOperator && applicationStatus === "approved";
+  const isApprovedOperator = isOperator && applicationStatus === "approved";
 
   const isOperatorApplicant =
     isOperator &&
-    (applicationStatus === "pending" ||
-      applicationStatus === "rejected");
+    (applicationStatus === "pending" || applicationStatus === "rejected");
 
-  const dashboardHref = isAdmin
-    ? "/admin"
-    : "/operator/dashboard";
+  const dashboardHref = isAdmin ? "/admin" : "/operator/dashboard";
 
   const navLinkClass =
     "whitespace-nowrap text-sm font-medium text-gray-700 transition-colors hover:text-[#245b3b]";
@@ -107,7 +93,6 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-[90] w-full border-b border-gray-100 bg-white">
       <nav className="relative mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 xl:px-12">
-
         <Link
           href="/"
           onClick={closeMenus}
@@ -132,7 +117,6 @@ export default function Navbar() {
 
         <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex">
           <div className="flex items-center gap-6 xl:gap-9">
-
             <Link href="/tours" className={navLinkClass}>
               Explore
             </Link>
@@ -150,17 +134,11 @@ export default function Navbar() {
 
             {initialized && isAuthenticated && isTraveler && (
               <>
-                <Link
-                  href="/saved-tours"
-                  className={navLinkClass}
-                >
+                <Link href="/saved-tours" className={navLinkClass}>
                   Saved Tours
                 </Link>
 
-                <Link
-                  href="/my-bookings"
-                  className={navLinkClass}
-                >
+                <Link href="/my-bookings" className={navLinkClass}>
                   My Bookings
                 </Link>
               </>
@@ -179,16 +157,13 @@ export default function Navbar() {
                 Chat
               </Link>
             )}
-
           </div>
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
-
           {!initialized ? (
             <div className="h-9 w-24 animate-pulse rounded-full bg-gray-100" />
           ) : isAuthenticated && user ? (
-
             <Link
               href="/profile"
               onClick={closeMenus}
@@ -214,11 +189,8 @@ export default function Navbar() {
                 {displayName}
               </span>
             </Link>
-
           ) : (
-
             <div className="hidden items-center gap-5 lg:flex xl:gap-7">
-
               <Link
                 href="/operator-register"
                 className="flex items-center gap-2 whitespace-nowrap border-r border-gray-200 pr-5 text-sm font-semibold text-gray-900 transition hover:text-[#245b3b] xl:pr-7"
@@ -242,7 +214,6 @@ export default function Navbar() {
                     strokeLinejoin="round"
                   />
                 </svg>
-
                 Become a Host
               </Link>
 
@@ -259,7 +230,6 @@ export default function Navbar() {
               >
                 Register
               </Link>
-
             </div>
           )}
 
@@ -278,10 +248,7 @@ export default function Navbar() {
                 strokeWidth="2"
                 className="h-6 w-6"
               >
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  strokeLinecap="round"
-                />
+                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
               </svg>
             ) : (
               <svg
@@ -291,14 +258,10 @@ export default function Navbar() {
                 strokeWidth="2"
                 className="h-6 w-6"
               >
-                <path
-                  d="M4 7h16M4 12h16M4 17h16"
-                  strokeLinecap="round"
-                />
+                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
               </svg>
             )}
           </button>
-
         </div>
       </nav>
 
@@ -312,9 +275,7 @@ export default function Navbar() {
           />
 
           <div className="absolute left-0 right-0 top-full z-40 border-t border-gray-100 bg-white px-4 pb-5 pt-3 shadow-lg sm:px-6 lg:hidden">
-
             <div className="flex flex-col gap-1">
-
               <Link
                 href="/tours"
                 onClick={closeMenus}
@@ -375,7 +336,6 @@ export default function Navbar() {
                   </span>
                 </Link>
               )}
-
             </div>
 
             {initialized && isAuthenticated && user && (
@@ -430,7 +390,6 @@ export default function Navbar() {
                 <div className="my-3 border-t border-gray-100" />
 
                 <div className="flex flex-col gap-2">
-
                   <Link
                     href="/operator-register"
                     onClick={closeMenus}
@@ -455,7 +414,6 @@ export default function Navbar() {
                         strokeLinejoin="round"
                       />
                     </svg>
-
                     Become a Host
                   </Link>
 
@@ -474,11 +432,9 @@ export default function Navbar() {
                   >
                     Register
                   </Link>
-
                 </div>
               </>
             )}
-
           </div>
         </>
       )}

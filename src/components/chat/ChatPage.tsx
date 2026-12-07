@@ -1,15 +1,9 @@
-
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  MessageCircle,
-  Send,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, MessageCircle, Send, UserRound } from "lucide-react";
 
 import { getChatSocket } from "@/lib/socket";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
@@ -61,7 +55,7 @@ export default function ChatPage() {
   const router = useRouter();
 
   const { user, initialized, isAuthenticated } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
   const {
@@ -83,9 +77,9 @@ export default function ChatPage() {
   const activeConversation = useMemo(
     () =>
       conversations.find(
-        (conversation) => conversation._id === activeConversationId
+        (conversation) => conversation._id === activeConversationId,
       ) || null,
-    [conversations, activeConversationId]
+    [conversations, activeConversationId],
   );
 
   const otherParticipant = useMemo(() => {
@@ -105,9 +99,7 @@ export default function ChatPage() {
     }
 
     if (user.role !== "traveler" && user.role !== "operator") {
-      router.replace(
-        user.role === "admin" ? "/admin" : "/"
-      );
+      router.replace(user.role === "admin" ? "/admin" : "/");
       return;
     }
 
@@ -184,16 +176,11 @@ export default function ChatPage() {
     socket.emit(
       "join_conversation",
       { conversationId: activeConversationId },
-      (response: {
-        success: boolean;
-        message?: string;
-      }) => {
+      (response: { success: boolean; message?: string }) => {
         if (!response?.success) {
-          console.error(
-            response?.message || "Unable to join conversation."
-          );
+          console.error(response?.message || "Unable to join conversation.");
         }
-      }
+      },
     );
 
     dispatch(clearConversationUnread(activeConversationId));
@@ -253,7 +240,7 @@ export default function ChatPage() {
         } else {
           window.alert(response?.message || "Message could not be sent.");
         }
-      }
+      },
     );
   };
 
@@ -273,11 +260,10 @@ export default function ChatPage() {
     <div className="mx-auto flex h-[calc(100dvh-145px)] min-h-[500px] max-w-[1250px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:h-[calc(100dvh-120px)]">
       <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#203b2a]">
-            Messages
-          </h1>
+          <h1 className="text-lg font-semibold text-[#203b2a]">Messages</h1>
           <p className="mt-1 text-xs text-gray-500">
-            Chat with your {user.role === "traveler" ? "tour operators" : "travelers"}
+            Chat with your{" "}
+            {user.role === "traveler" ? "tour operators" : "travelers"}
           </p>
         </div>
 
@@ -315,7 +301,8 @@ export default function ChatPage() {
                   No conversations yet
                 </p>
                 <p className="mt-1 text-xs text-gray-500">
-                  Conversations will appear here when a booking has chat enabled.
+                  Conversations will appear here when a booking has chat
+                  enabled.
                 </p>
               </div>
             ) : (
@@ -325,16 +312,13 @@ export default function ChatPage() {
                     ? conversation.operator
                     : conversation.traveler;
 
-                const selected =
-                  conversation._id === activeConversationId;
+                const selected = conversation._id === activeConversationId;
 
                 return (
                   <button
                     key={conversation._id}
                     type="button"
-                    onClick={() =>
-                      handleSelectConversation(conversation._id)
-                    }
+                    onClick={() => handleSelectConversation(conversation._id)}
                     className={`flex w-full items-start gap-3 border-b border-gray-100 px-4 py-4 text-left transition hover:bg-gray-50 ${
                       selected ? "bg-green-50" : ""
                     }`}
@@ -464,8 +448,7 @@ export default function ChatPage() {
                 ) : (
                   <div className="space-y-3">
                     {messages.map((message) => {
-                      const isMine =
-                        getSenderId(message.sender) === user._id;
+                      const isMine = getSenderId(message.sender) === user._id;
 
                       return (
                         <div
@@ -493,9 +476,7 @@ export default function ChatPage() {
                                 {formatMessageTime(message.createdAt)}
                               </span>
                               {isMine && (
-                                <span>
-                                  {message.readAt ? "Read" : "Sent"}
-                                </span>
+                                <span>{message.readAt ? "Read" : "Sent"}</span>
                               )}
                             </div>
                           </div>
@@ -510,7 +491,8 @@ export default function ChatPage() {
               {activeConversation.isReadOnly ? (
                 <div className="border-t border-gray-200 bg-gray-50 px-4 py-4 text-center">
                   <p className="text-xs text-gray-500">
-                    This conversation is read-only. New messages are disabled for this booking.
+                    This conversation is read-only. New messages are disabled
+                    for this booking.
                   </p>
                 </div>
               ) : (
@@ -532,9 +514,7 @@ export default function ChatPage() {
                   <button
                     type="submit"
                     disabled={
-                      !messageText.trim() ||
-                      sending ||
-                      !socketConnected
+                      !messageText.trim() || sending || !socketConnected
                     }
                     aria-label="Send message"
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#245b3b] text-white transition hover:bg-[#203b2a] disabled:cursor-not-allowed disabled:opacity-50"

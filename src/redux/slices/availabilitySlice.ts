@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -62,9 +61,7 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 
 const sortByStartTime = (slots: TourAvailability[]) =>
   [...slots].sort(
-    (a, b) =>
-      new Date(a.startTime).getTime() -
-      new Date(b.startTime).getTime()
+    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
   );
 
 // PUBLIC AVAILABILITY
@@ -72,22 +69,19 @@ export const getTourAvailability = createAsyncThunk<
   TourAvailability[],
   string,
   { rejectValue: string }
->(
-  "availability/getTourAvailability",
-  async (tourId, { rejectWithValue }) => {
-    try {
-      const response = await api.get<ApiResponse<TourAvailability[]>>(
-        `/api/tours/${tourId}/availability`
-      );
+>("availability/getTourAvailability", async (tourId, { rejectWithValue }) => {
+  try {
+    const response = await api.get<ApiResponse<TourAvailability[]>>(
+      `/api/tours/${tourId}/availability`,
+    );
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to load available dates.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load available dates."),
+    );
   }
-);
+});
 
 // MANAGEMENT AVAILABILITY FOR ONE TOUR
 export const getManageableAvailability = createAsyncThunk<
@@ -99,16 +93,16 @@ export const getManageableAvailability = createAsyncThunk<
   async (tourId, { rejectWithValue }) => {
     try {
       const response = await api.get<ApiResponse<TourAvailability[]>>(
-        `/api/tours/${tourId}/availability/manage`
+        `/api/tours/${tourId}/availability/manage`,
       );
 
       return response.data.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load availability sessions.")
+        getErrorMessage(error, "Unable to load availability sessions."),
       );
     }
-  }
+  },
 );
 
 // MANAGEMENT AVAILABILITY FOR ALL TOURS
@@ -123,20 +117,20 @@ export const getAllManageableAvailability = createAsyncThunk<
       const results = await Promise.all(
         tourIds.map(async (tourId) => {
           const response = await api.get<ApiResponse<TourAvailability[]>>(
-            `/api/tours/${tourId}/availability/manage`
+            `/api/tours/${tourId}/availability/manage`,
           );
 
           return response.data.data;
-        })
+        }),
       );
 
       return results.flat();
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load availability sessions.")
+        getErrorMessage(error, "Unable to load availability sessions."),
       );
     }
-  }
+  },
 );
 
 // CREATE
@@ -150,16 +144,16 @@ export const createAvailability = createAsyncThunk<
     try {
       const response = await api.post<ApiResponse<TourAvailability>>(
         `/api/tours/${tourId}/availability`,
-        data
+        data,
       );
 
       return response.data.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to create availability.")
+        getErrorMessage(error, "Unable to create availability."),
       );
     }
-  }
+  },
 );
 
 // UPDATE
@@ -173,16 +167,16 @@ export const updateAvailability = createAsyncThunk<
     try {
       const response = await api.patch<ApiResponse<TourAvailability>>(
         `/api/tours/availability/${id}`,
-        data
+        data,
       );
 
       return response.data.data;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to update availability.")
+        getErrorMessage(error, "Unable to update availability."),
       );
     }
-  }
+  },
 );
 
 // CANCEL
@@ -190,22 +184,19 @@ export const cancelAvailability = createAsyncThunk<
   TourAvailability,
   string,
   { rejectValue: string }
->(
-  "availability/cancelAvailability",
-  async (id, { rejectWithValue }) => {
-    try {
-      const response = await api.patch<ApiResponse<TourAvailability>>(
-        `/api/tours/availability/${id}/cancel`
-      );
+>("availability/cancelAvailability", async (id, { rejectWithValue }) => {
+  try {
+    const response = await api.patch<ApiResponse<TourAvailability>>(
+      `/api/tours/availability/${id}/cancel`,
+    );
 
-      return response.data.data;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(error, "Unable to cancel availability.")
-      );
-    }
+    return response.data.data;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to cancel availability."),
+    );
   }
-);
+});
 
 const availabilitySlice = createSlice({
   name: "availability",
@@ -236,8 +227,7 @@ const availabilitySlice = createSlice({
       })
       .addCase(getTourAvailability.rejected, (state, action) => {
         state.loading = false;
-        state.error =
-          action.payload || "Unable to load available dates.";
+        state.error = action.payload || "Unable to load available dates.";
       })
 
       // ONE TOUR MANAGEMENT
@@ -251,8 +241,7 @@ const availabilitySlice = createSlice({
       })
       .addCase(getManageableAvailability.rejected, (state, action) => {
         state.managementLoading = false;
-        state.error =
-          action.payload || "Unable to load availability sessions.";
+        state.error = action.payload || "Unable to load availability sessions.";
       })
 
       // ALL TOURS MANAGEMENT
@@ -267,8 +256,7 @@ const availabilitySlice = createSlice({
       })
       .addCase(getAllManageableAvailability.rejected, (state, action) => {
         state.managementLoading = false;
-        state.error =
-          action.payload || "Unable to load availability sessions.";
+        state.error = action.payload || "Unable to load availability sessions.";
       })
 
       // CREATE
@@ -285,8 +273,7 @@ const availabilitySlice = createSlice({
       })
       .addCase(createAvailability.rejected, (state, action) => {
         state.actionLoading = false;
-        state.error =
-          action.payload || "Unable to create availability.";
+        state.error = action.payload || "Unable to create availability.";
       })
 
       // UPDATE
@@ -299,7 +286,7 @@ const availabilitySlice = createSlice({
 
         const updateSlot = (slots: TourAvailability[]) => {
           const index = slots.findIndex(
-            (slot) => slot._id === action.payload._id
+            (slot) => slot._id === action.payload._id,
           );
 
           if (index !== -1) {
@@ -313,8 +300,7 @@ const availabilitySlice = createSlice({
       })
       .addCase(updateAvailability.rejected, (state, action) => {
         state.actionLoading = false;
-        state.error =
-          action.payload || "Unable to update availability.";
+        state.error = action.payload || "Unable to update availability.";
       })
 
       // CANCEL
@@ -326,7 +312,7 @@ const availabilitySlice = createSlice({
         state.actionLoading = false;
 
         const index = state.managementSlots.findIndex(
-          (slot) => slot._id === action.payload._id
+          (slot) => slot._id === action.payload._id,
         );
 
         if (index !== -1) {
@@ -334,20 +320,17 @@ const availabilitySlice = createSlice({
         }
 
         state.slots = state.slots.filter(
-          (slot) => slot._id !== action.payload._id
+          (slot) => slot._id !== action.payload._id,
         );
       })
       .addCase(cancelAvailability.rejected, (state, action) => {
         state.actionLoading = false;
-        state.error =
-          action.payload || "Unable to cancel availability.";
+        state.error = action.payload || "Unable to cancel availability.";
       });
   },
 });
 
-export const {
-  clearAvailability,
-  clearAvailabilityError,
-} = availabilitySlice.actions;
+export const { clearAvailability, clearAvailabilityError } =
+  availabilitySlice.actions;
 
 export default availabilitySlice.reducer;

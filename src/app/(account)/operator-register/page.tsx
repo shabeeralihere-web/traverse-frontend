@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -41,20 +40,19 @@ export default function OperatorRegisterPage() {
   const router = useRouter();
 
   const { initialized, isAuthenticated } = useAppSelector(
-    (state) => state.auth
+    (state) => state.auth,
   );
 
-  const { isLoading, error, successMessage, application } =
-    useAppSelector((state) => state.operator);
+  const { isLoading, error, successMessage, application } = useAppSelector(
+    (state) => state.operator,
+  );
 
   const [mounted, setMounted] = useState(false);
 
   const [formData, setFormData] =
     useState<OperatorRegisterFormValues>(initialFormData);
 
-  const [fieldErrors, setFieldErrors] = useState<
-    Record<string, string>
-  >({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -72,7 +70,7 @@ export default function OperatorRegisterPage() {
   }, [mounted, initialized, isAuthenticated, router]);
 
   const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
 
@@ -115,12 +113,9 @@ export default function OperatorRegisterPage() {
     setFieldErrors({});
 
     try {
-      const validatedData = await operatorRegisterSchema.validate(
-        formData,
-        {
-          abortEarly: false,
-        }
-      );
+      const validatedData = await operatorRegisterSchema.validate(formData, {
+        abortEarly: false,
+      });
 
       await dispatch(registerOperator(validatedData)).unwrap();
     } catch (err) {
@@ -263,7 +258,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="name" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="name"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Full name *
                       </label>
                       <input
@@ -280,7 +278,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="email"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Email address *
                       </label>
                       <input
@@ -298,7 +299,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="password"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Password *
                       </label>
                       <div className="relative">
@@ -315,7 +319,9 @@ export default function OperatorRegisterPage() {
                         />
                         <PasswordToggle
                           visible={showPassword}
-                          onToggle={() => setShowPassword((previous) => !previous)}
+                          onToggle={() =>
+                            setShowPassword((previous) => !previous)
+                          }
                           label="password"
                         />
                       </div>
@@ -323,7 +329,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="confirmPassword"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Confirm password *
                       </label>
                       <div className="relative">
@@ -362,7 +371,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="businessName" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="businessName"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Business name *
                       </label>
                       <input
@@ -378,7 +390,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="description" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="description"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Business description *
                       </label>
                       <textarea
@@ -401,7 +416,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="contactPhone" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="contactPhone"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Contact phone *
                       </label>
                       <input
@@ -418,7 +436,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="website" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="website"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Website{" "}
                         <span className="font-normal text-gray-400">
                           (optional)
@@ -450,7 +471,10 @@ export default function OperatorRegisterPage() {
                     </div>
 
                     <div>
-                      <label htmlFor="street" className="mb-2 block text-sm font-medium text-gray-800">
+                      <label
+                        htmlFor="street"
+                        className="mb-2 block text-sm font-medium text-gray-800"
+                      >
                         Street{" "}
                         <span className="font-normal text-gray-400">
                           (optional)
@@ -462,14 +486,19 @@ export default function OperatorRegisterPage() {
                         value={formData.businessAddress.street}
                         onChange={handleAddressChange}
                         placeholder="Street address"
-                        className={inputClass(!!fieldErrors["businessAddress.street"])}
+                        className={inputClass(
+                          !!fieldErrors["businessAddress.street"],
+                        )}
                       />
                       <FieldError name="businessAddress.street" />
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="city" className="mb-2 block text-sm font-medium text-gray-800">
+                        <label
+                          htmlFor="city"
+                          className="mb-2 block text-sm font-medium text-gray-800"
+                        >
                           City *
                         </label>
                         <input
@@ -478,13 +507,18 @@ export default function OperatorRegisterPage() {
                           value={formData.businessAddress.city}
                           onChange={handleAddressChange}
                           placeholder="City"
-                          className={inputClass(!!fieldErrors["businessAddress.city"])}
+                          className={inputClass(
+                            !!fieldErrors["businessAddress.city"],
+                          )}
                         />
                         <FieldError name="businessAddress.city" />
                       </div>
 
                       <div>
-                        <label htmlFor="state" className="mb-2 block text-sm font-medium text-gray-800">
+                        <label
+                          htmlFor="state"
+                          className="mb-2 block text-sm font-medium text-gray-800"
+                        >
                           State{" "}
                           <span className="font-normal text-gray-400">
                             (optional)
@@ -496,7 +530,9 @@ export default function OperatorRegisterPage() {
                           value={formData.businessAddress.state}
                           onChange={handleAddressChange}
                           placeholder="State"
-                          className={inputClass(!!fieldErrors["businessAddress.state"])}
+                          className={inputClass(
+                            !!fieldErrors["businessAddress.state"],
+                          )}
                         />
                         <FieldError name="businessAddress.state" />
                       </div>
@@ -504,7 +540,10 @@ export default function OperatorRegisterPage() {
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="country" className="mb-2 block text-sm font-medium text-gray-800">
+                        <label
+                          htmlFor="country"
+                          className="mb-2 block text-sm font-medium text-gray-800"
+                        >
                           Country *
                         </label>
                         <input
@@ -513,13 +552,18 @@ export default function OperatorRegisterPage() {
                           value={formData.businessAddress.country}
                           onChange={handleAddressChange}
                           placeholder="Country"
-                          className={inputClass(!!fieldErrors["businessAddress.country"])}
+                          className={inputClass(
+                            !!fieldErrors["businessAddress.country"],
+                          )}
                         />
                         <FieldError name="businessAddress.country" />
                       </div>
 
                       <div>
-                        <label htmlFor="postalCode" className="mb-2 block text-sm font-medium text-gray-800">
+                        <label
+                          htmlFor="postalCode"
+                          className="mb-2 block text-sm font-medium text-gray-800"
+                        >
                           Postal code{" "}
                           <span className="font-normal text-gray-400">
                             (optional)
@@ -531,7 +575,9 @@ export default function OperatorRegisterPage() {
                           value={formData.businessAddress.postalCode}
                           onChange={handleAddressChange}
                           placeholder="Postal code"
-                          className={inputClass(!!fieldErrors["businessAddress.postalCode"])}
+                          className={inputClass(
+                            !!fieldErrors["businessAddress.postalCode"],
+                          )}
                         />
                         <FieldError name="businessAddress.postalCode" />
                       </div>
@@ -550,9 +596,9 @@ export default function OperatorRegisterPage() {
 
                   {/* Approval notice */}
                   <div className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm leading-6 text-green-900">
-                    Your application will remain pending until an
-                    administrator reviews and approves it. You cannot manage
-                    tours as an operator before approval.
+                    Your application will remain pending until an administrator
+                    reviews and approves it. You cannot manage tours as an
+                    operator before approval.
                   </div>
 
                   <button

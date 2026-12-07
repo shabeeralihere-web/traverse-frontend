@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -14,10 +13,7 @@ interface PendingApplicationsResponse {
 }
 
 // API error helper.
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
+const getErrorMessage = (error: unknown, fallback: string): string => {
   const axiosError = error as AxiosError<ApiResponse<unknown>>;
 
   return axiosError.response?.data?.message || fallback;
@@ -52,50 +48,38 @@ export const getPendingApplications = createAsyncThunk<
   OperatorApplication[],
   void,
   { rejectValue: string }
->(
-  "admin/getPendingApplications",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get<PendingApplicationsResponse>(
-        "/api/admin/operator-applications/pending"
-      );
+>("admin/getPendingApplications", async (_, { rejectWithValue }) => {
+  try {
+    const response = await api.get<PendingApplicationsResponse>(
+      "/api/admin/operator-applications/pending",
+    );
 
-      return response.data.applications;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to load operator applications."
-        )
-      );
-    }
+    return response.data.applications;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to load operator applications."),
+    );
   }
-);
+});
 
 // PATCH: Approve operator application.
 export const approveApplication = createAsyncThunk<
   string,
   string,
   { rejectValue: string }
->(
-  "admin/approveApplication",
-  async (applicationId, { rejectWithValue }) => {
-    try {
-      await api.patch(
-        `/api/admin/operator-applications/${applicationId}/approve`
-      );
+>("admin/approveApplication", async (applicationId, { rejectWithValue }) => {
+  try {
+    await api.patch(
+      `/api/admin/operator-applications/${applicationId}/approve`,
+    );
 
-      return applicationId;
-    } catch (error) {
-      return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to approve operator application."
-        )
-      );
-    }
+    return applicationId;
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, "Unable to approve operator application."),
+    );
   }
-);
+});
 
 // PATCH: Reject operator application.
 export const rejectApplication = createAsyncThunk<
@@ -104,26 +88,20 @@ export const rejectApplication = createAsyncThunk<
   { rejectValue: string }
 >(
   "admin/rejectApplication",
-  async (
-    { applicationId, rejectionReason },
-    { rejectWithValue }
-  ) => {
+  async ({ applicationId, rejectionReason }, { rejectWithValue }) => {
     try {
       await api.patch(
         `/api/admin/operator-applications/${applicationId}/reject`,
-        { rejectionReason }
+        { rejectionReason },
       );
 
       return applicationId;
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(
-          error,
-          "Unable to reject operator application."
-        )
+        getErrorMessage(error, "Unable to reject operator application."),
       );
     }
-  }
+  },
 );
 
 // Admin slice.
@@ -151,8 +129,7 @@ const adminSlice = createSlice({
       })
       .addCase(getPendingApplications.rejected, (state, action) => {
         state.isLoadingApplications = false;
-        state.error =
-          action.payload || "Unable to load operator applications.";
+        state.error = action.payload || "Unable to load operator applications.";
       })
 
       // Approve application.
@@ -163,13 +140,12 @@ const adminSlice = createSlice({
       .addCase(approveApplication.fulfilled, (state, action) => {
         state.isApprovingApplication = false;
         state.pendingApplications = state.pendingApplications.filter(
-          (application) => application._id !== action.payload
+          (application) => application._id !== action.payload,
         );
       })
       .addCase(approveApplication.rejected, (state, action) => {
         state.isApprovingApplication = false;
-        state.error =
-          action.payload || "Unable to approve application.";
+        state.error = action.payload || "Unable to approve application.";
       })
 
       // Reject application.
@@ -180,13 +156,12 @@ const adminSlice = createSlice({
       .addCase(rejectApplication.fulfilled, (state, action) => {
         state.isRejectingApplication = false;
         state.pendingApplications = state.pendingApplications.filter(
-          (application) => application._id !== action.payload
+          (application) => application._id !== action.payload,
         );
       })
       .addCase(rejectApplication.rejected, (state, action) => {
         state.isRejectingApplication = false;
-        state.error =
-          action.payload || "Unable to reject application.";
+        state.error = action.payload || "Unable to reject application.";
       });
   },
 });

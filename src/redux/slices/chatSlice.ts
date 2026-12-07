@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { AxiosError } from "axios";
 
@@ -87,7 +86,7 @@ export const fetchConversations = createAsyncThunk<
   } catch (error) {
     const axiosError = error as AxiosError<ApiError>;
     return rejectWithValue(
-      axiosError.response?.data?.message || "Unable to load conversations."
+      axiosError.response?.data?.message || "Unable to load conversations.",
     );
   }
 });
@@ -99,13 +98,13 @@ export const fetchMessages = createAsyncThunk<
 >("chat/fetchMessages", async (conversationId, { rejectWithValue }) => {
   try {
     const response = await api.get<MessagesResponse>(
-      `/api/chat/${conversationId}/messages`
+      `/api/chat/${conversationId}/messages`,
     );
     return response.data.data;
   } catch (error) {
     const axiosError = error as AxiosError<ApiError>;
     return rejectWithValue(
-      axiosError.response?.data?.message || "Unable to load messages."
+      axiosError.response?.data?.message || "Unable to load messages.",
     );
   }
 });
@@ -120,7 +119,7 @@ export const markConversationRead = createAsyncThunk<
   } catch (error) {
     const axiosError = error as AxiosError<ApiError>;
     return rejectWithValue(
-      axiosError.response?.data?.message || "Unable to mark messages as read."
+      axiosError.response?.data?.message || "Unable to mark messages as read.",
     );
   }
 });
@@ -138,7 +137,7 @@ const chatSlice = createSlice({
 
     addMessage: (state, action: PayloadAction<ChatMessage>) => {
       const exists = state.messages.some(
-        (message) => message._id === action.payload._id
+        (message) => message._id === action.payload._id,
       );
 
       if (!exists) {
@@ -146,7 +145,7 @@ const chatSlice = createSlice({
       }
 
       const conversation = state.conversations.find(
-        (item) => item._id === action.payload.conversation
+        (item) => item._id === action.payload.conversation,
       );
 
       if (conversation) {
@@ -155,22 +154,15 @@ const chatSlice = createSlice({
       }
 
       state.conversations.sort((a, b) => {
-        const aTime = a.lastMessageAt
-          ? new Date(a.lastMessageAt).getTime()
-          : 0;
-        const bTime = b.lastMessageAt
-          ? new Date(b.lastMessageAt).getTime()
-          : 0;
+        const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+        const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
         return bTime - aTime;
       });
     },
 
-    incrementUnreadCount: (
-      state,
-      action: PayloadAction<string>
-    ) => {
+    incrementUnreadCount: (state, action: PayloadAction<string>) => {
       const conversation = state.conversations.find(
-        (item) => item._id === action.payload
+        (item) => item._id === action.payload,
       );
 
       if (conversation) {
@@ -178,12 +170,9 @@ const chatSlice = createSlice({
       }
     },
 
-    clearConversationUnread: (
-      state,
-      action: PayloadAction<string>
-    ) => {
+    clearConversationUnread: (state, action: PayloadAction<string>) => {
       const conversation = state.conversations.find(
-        (item) => item._id === action.payload
+        (item) => item._id === action.payload,
       );
 
       if (conversation) {
@@ -197,7 +186,7 @@ const chatSlice = createSlice({
         conversationId: string;
         readerId: string;
         readAt: string;
-      }>
+      }>,
     ) => {
       const { conversationId, readerId, readAt } = action.payload;
 
@@ -255,7 +244,7 @@ const chatSlice = createSlice({
       .addCase(markConversationRead.fulfilled, (state, action) => {
         const conversationId = action.meta.arg;
         const conversation = state.conversations.find(
-          (item) => item._id === conversationId
+          (item) => item._id === conversationId,
         );
 
         if (conversation) {
